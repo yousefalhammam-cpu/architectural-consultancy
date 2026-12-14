@@ -1,0 +1,44 @@
+/* Responsive Arabic navigation: desktop rail and mobile tabs. */
+:root{--nav-top:72px;--nav-rail:228px;--nav-bottom:68px}
+.site-topbar{height:var(--nav-top);z-index:40;background:rgba(255,255,255,.98)}
+.site-topbar .nav-inner{max-width:none;min-height:0;height:100%;flex-wrap:nowrap;justify-content:space-between;padding:0 28px;gap:12px}
+.site-sidebar,.site-bottom-nav{display:none}
+.section-link{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--muted);font-size:14px;font-weight:500;border-radius:12px;min-height:46px;padding:10px 12px}
+.section-link svg{width:21px;height:21px}
+.section-link:hover{background:#edf2ee;color:var(--green)}
+.section-link[aria-current=page]{background:#e2eee6;color:var(--green);font-weight:700}
+.sidebar-heading{display:block;color:#64706a;font-size:11px;font-weight:600;padding:8px 12px}
+@media screen and (min-width:1100px){
+body{padding-inline-start:var(--nav-rail)}
+body.nav-collapsed{--nav-rail:76px}
+.site-topbar{margin-inline-start:calc(-1 * var(--nav-rail))}
+.site-sidebar{position:fixed;inset-inline-start:0;inset-block-start:var(--nav-top);inset-block-end:0;width:var(--nav-rail);display:flex;flex-direction:column;z-index:35;overflow:auto;background:#f6f8f6;border-inline-end:1px solid var(--line);padding:16px 12px;scrollbar-width:thin}
+.sidebar-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 5px 12px}
+.sidebar-caption{font-size:14px;font-weight:600;color:var(--green)}
+.sidebar-toggle{display:grid;place-items:center;flex:none;width:42px;height:42px;border:1px solid #dce5df;background:white;border-radius:12px;color:var(--green);cursor:pointer}
+.sidebar-toggle:hover{background:#e8f0eb}
+#sidebarLinks{display:flex;flex:1;flex-direction:column;gap:12px}
+.sidebar-group{display:grid;gap:4px}
+.sidebar-contact{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+.nav-collapsed .sidebar-caption,.nav-collapsed .sidebar-heading,.nav-collapsed .section-label{display:none}
+.nav-collapsed .sidebar-head{justify-content:center;padding-inline:0}
+.nav-collapsed .section-link{justify-content:center;padding-inline:0}
+.nav-collapsed .sidebar-toggle svg{transform:scaleX(-1)}
+main{padding-inline:28px}
+}
+@media screen and (min-width:1100px) and (max-width:1370px){.hero{gap:24px;padding:28px;min-height:390px}.hero-copy h1{font-size:clamp(36px,4vw,50px)}.services{grid-template-columns:repeat(2,minmax(0,1fr))}.assessment-promo{padding:28px;gap:18px}}
+@media screen and (max-width:1099px){
+:root{--nav-top:62px}
+body{padding-bottom:calc(var(--nav-bottom) + env(safe-area-inset-bottom,0px) + 14px)}
+.site-topbar .nav-inner{padding-inline:18px}
+.site-bottom-nav{position:fixed;inset-inline:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:2px;padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px));min-height:var(--nav-bottom);background:rgba(255,255,255,.98);border-top:1px solid var(--line);box-shadow:0 -4px 22px #18211e0a;z-index:45}
+.site-bottom-nav>.section-link,.mobile-more>summary{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px;min-height:54px;font-size:11px;font-weight:500;text-align:center;color:var(--muted);border-radius:12px;line-height:1.35;cursor:pointer;list-style:none}
+.site-bottom-nav>.section-link svg,.mobile-more>summary svg{width:23px;height:23px}
+.site-bottom-nav>.section-link[aria-current=page],.mobile-more[data-active=true]>summary,.mobile-more[open]>summary{background:#e2eee6;color:var(--green);font-weight:700}
+.mobile-more>summary::-webkit-details-marker{display:none}
+.mobile-more>summary:focus-visible{outline:3px solid #287a61;outline-offset:2px}
+.mobile-more{position:static}
+.mobile-more-panel{position:absolute;inset-inline:12px;bottom:calc(100% + 8px);border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 10px 36px #18211e24;padding:10px;max-height:calc(100vh - 160px);overflow:auto}
+.mobile-more-panel .section-link{padding:12px;min-height:48px}
+}
+@media print{body{padding:0!important}.site-topbar,.site-sidebar,.site-bottom-nav{display:none!important}main{padding:0}}
