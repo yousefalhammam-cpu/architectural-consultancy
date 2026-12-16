@@ -52,7 +52,7 @@ get('vol').textContent=fmt(r.volume,1);get('base').textContent=fmt(r.base);get('
 status.textContent='تم الحساب وفق معاملات AirCalc Pro.';
 }
 function recalculate(){syncSun();const result=form.checkValidity()?estimate(inputs()):null;if(!result){resetOutput('أكمل البيانات الصحيحة لإظهار النتيجة.');return false;}display(result);return true;}
-form.addEventListener('submit',function(e){e.preventDefault();syncSun();if(!form.reportValidity()){resetOutput('أكمل البيانات الصحيحة لإظهار النتيجة.');return;}calculated=true;if(recalculate()&&window.matchMedia('(max-width:760px)').matches){get('results').scrollIntoView({block:'start',behavior:'smooth'});}});
+form.addEventListener('submit',function(e){e.preventDefault();syncSun();if(!form.reportValidity()){resetOutput('أكمل البيانات الصحيحة لإظهار النتيجة.');return;}calculated=true;if(recalculate()){get('results').scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}});
 form.addEventListener('input',function(){syncSun();if(calculated)recalculate();});
 form.addEventListener('change',function(){syncSun();if(calculated)recalculate();});
 form.addEventListener('reset',function(){calculated=false;setTimeout(function(){syncSun();get('details').open=false;resetOutput('أدخل بيانات الغرفة واضغط احسب.');},0);});
