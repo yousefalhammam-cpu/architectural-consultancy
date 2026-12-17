@@ -1,9 +1,11 @@
-/* Use the original approved logo file, not a reconstructed wordmark. */
-:root{--nav-top:132px}
-.site-topbar .consultancy-brand{display:flex;align-items:center;justify-content:flex-start;min-width:0;padding:0;background:transparent;line-height:1}
+/* Use the original approved logo file, not a reconstructed wordmark.
+   The square logo contains built-in whitespace. Crop that empty border in
+   the header instead of shrinking the original artwork. */
+:root{--nav-top:98px}
+.site-topbar .consultancy-brand{display:flex;align-items:center;justify-content:flex-start;min-width:0;height:100%;overflow:hidden;padding:0;background:transparent;line-height:1}
 .consultancy-original-logo{display:block;width:128px;height:128px;object-fit:contain;flex:none;background:transparent}
 .consultancy-signature{display:flex;justify-content:center;margin:24px auto 0}
 .consultancy-signature img{object-fit:contain;width:180px;height:180px}
-.assessment-panel{scroll-margin-top:150px}
-@media screen and (max-width:1099px){:root{--nav-top:120px}.consultancy-original-logo{width:116px;height:116px}.site-topbar .nav-inner{padding-inline:18px}}
-@media screen and (max-width:350px){:root{--nav-top:108px}.consultancy-original-logo{width:104px;height:104px}}
+.assessment-panel{scroll-margin-top:calc(var(--nav-top) + 18px)}
+@media screen and (max-width:1099px){:root{--nav-top:88px}.consultancy-original-logo{width:116px;height:116px}.site-topbar .nav-inner{padding-inline:18px}}
+@media screen and (max-width:350px){:root{--nav-top:78px}.consultancy-original-logo{width:104px;height:104px}}
