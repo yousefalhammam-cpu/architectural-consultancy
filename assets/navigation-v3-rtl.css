@@ -74,10 +74,10 @@ html[dir="rtl"] body{padding-right:0;padding-left:0}
 .site-topbar .nav-request{flex-shrink:0}
 }
 
-/* Keep mobile navigation clear of the host's browser toolbar. */
+/* Embedded mobile navigation: keep the bar below the Google Sites information control. */
 @media screen and (max-width:1099px){
 :root{--nav-clearance:0px}
-html.embedded-site{--nav-clearance:52px}
+html.embedded-site{--nav-clearance:4px}
 body{padding-bottom:calc(var(--nav-bottom) + var(--nav-clearance) + env(safe-area-inset-bottom,0px) + 22px)}
 .site-bottom-nav{bottom:var(--nav-clearance);inset-inline:8px;border:1px solid #dfe8e2;border-radius:19px;box-shadow:0 4px 22px #18211e18;padding:5px 5px calc(5px + env(safe-area-inset-bottom,0px));background:#fff}
 .site-bottom-nav>.section-link,.mobile-more>summary{font-size:12px;min-height:54px;gap:4px}
