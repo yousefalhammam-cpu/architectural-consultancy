@@ -262,3 +262,19 @@ button:not(:disabled):active,.primary-link:active,.secondary-link:active,.nav-re
   .ac-dev-warning {color:#FFE0A0!important}
   .ac-rhead {border-top:3px solid var(--accent)!important}
 }
+
+/* Remove the matte surrounding the approved AirCalc Pro artwork, without editing the logo file. */
+@media screen {
+  .air-brand img[src*="aircalcpro-approved-logo"],
+  .aircalc-brand img[src*="aircalcpro-approved-logo"],
+  .ac-pro-brand img[src*="aircalcpro-approved-logo"] {
+    background:transparent!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    object-fit:contain;
+    object-position:center;
+    clip-path:inset(14.5% 20.6% 23% 16.9% round 24%);
+    transform:translate(3%,6.5%) scale(1.55);
+  }
+}
