@@ -227,8 +227,18 @@ function tone(kind,x,y,w=80,h=80,k=""){
  const noise=((Math.imul((x|0)+17,73856093)^Math.imul((y|0)+31,19349663))>>>0)%101/100-.5;
  const xx=x/w*80,yy=y/h*80;
  const a=k==="floor"?xx*(1.35-.45*y/h):xx;
- if(kind==="wood"||kind==="wooddark"){const grain=Math.sin(a*.95+Math.sin(yy*.12)*1.5)+.4*Math.sin(a*2.7+yy*.07);return grain*(kind==="wooddark"?15:11)+(Math.abs(a%23)<.55?-17:0)+noise*7}
- if(kind==="marble"){const v=Math.sin(a*.13+yy*.11+Math.sin(yy*.047)*2.8);return Math.abs(v)>.96?22:noise*5-4*Math.sin(a*.11+yy*.15)}
+ if(kind==="wood"||kind==="wooddark"){
+  const warp=a*.48+Math.sin(yy*.049+a*.021)*1.3+Math.sin(yy*.016+a*.085)*.74;
+  const band=Math.floor(warp),frac=warp-band,seed=((Math.imul(band+733,1103515245)>>>16)%97)/97;
+  const line=Math.exp(-Math.pow((frac-.25)/(.085+.10*seed),2));
+  return (seed-.5)*(kind==="wooddark"?13:9)-line*(2+seed*7)+noise*3+Math.sin(a*.095+yy*.016)*2;
+ }
+ if(kind==="marble"){
+  const z=a*.065+yy*.084+Math.sin(yy*.031+a*.022)*2.1+Math.sin(a*.076-yy*.035)*.85;
+  const dist=Math.abs(((z%16)+16)%16-6.2);
+  const vein=Math.exp(-dist*dist*23),cloud=Math.exp(-dist*dist*.38);
+  return vein*(8+4*Math.sin(yy*.032+a*.019))-cloud*3+noise*2+Math.sin(a*.043+yy*.053)*1.7;
+ }
  if(kind==="tile"){return (yy%25<.45||a%28<.45?-19:0)+noise*3}
  if(kind==="stone"){return 6*Math.sin(a*.31+Math.sin(yy*.17))+noise*16}
  if(kind==="linen"||kind==="fabric"){return 8*Math.sin(xx*3.1)+7*Math.sin(yy*2.9)+noise*7}
@@ -270,7 +280,7 @@ function refreshPhoto(v,motion=false){
   if(isSceneReady()&&lastPhotoKey===key&&!$("roomCanvas").hidden){if(!motion)stopPhotoFade();return}
   try{
    let fade=false;
-   if(motion&&!reducedMotion.matches&&!document.hidden&&isSceneReady()&&lastPhotoKey){try{fade=snapshotPhoto()}catch(e){stopPhotoFade()}}
+   if(motion&&!reducedMotion.matches&&!document.hidden&&isSceneReady()&&lastPhotoKey.startsWith(room+"|")){try{fade=snapshotPhoto()}catch(e){stopPhotoFade()}}
    else stopPhotoFade();
    if(!paintPhoto(v)){stopPhotoFade();$("roomCanvas").hidden=true;$("roomStage").removeAttribute("data-photo");$("photoStatus").textContent=(rooms[room].extra?extraFailed:failed)?"المعاينة التوضيحية متاحة":"جارٍ تجهيز المعاينة الواقعية…";return}
    if(fade){try{fadePreviousPhoto()}catch(e){stopPhotoFade()}}
