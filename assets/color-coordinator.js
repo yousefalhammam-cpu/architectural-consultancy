@@ -216,15 +216,15 @@ function shareUrl(){
 }
 function buildBoard(){
  const w=1440,h=1350,c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#F3F1ED";x.fillRect(0,0,w,h);x.fillStyle="#2B2D31";
- function rtl(t,px,py,size,weight="normal",color="#2B2D31"){x.font=weight+" "+size+"px Arial, sans-serif";x.fillStyle=color;x.direction="rtl";x.textAlign="right";x.textBaseline="middle";x.fillText(t,px,py)}
- rtl("لوحة التصميم",1380,72,48,"bold");rtl(rooms[room].label+"  |  "+chosenName(),1380,135,31);
+ function rtl(t,px,py,size,weight="normal",color="#2B2D31"){x.font=weight+" "+size+"px \"IBM Plex Sans Arabic\", \"Noto Sans Arabic\", Tahoma, Arial, sans-serif";x.fillStyle=color;x.direction="rtl";x.textAlign="right";x.textBaseline="middle";x.fillText(t,px,py)}
+ rtl("لوحة التصميم",1380,72,48,"bold");rtl(rooms[room].label+"، "+chosenName(),1380,135,31);
  const y=180,iw=1320,ih=880;
  if(loaded){paintPhoto(shown);x.drawImage($("roomCanvas"),60,y,iw,ih)}
  else{order.forEach((k,i)=>{x.fillStyle=shown[k];x.fillRect(60+i*330,y,330,ih)})}
  // Four swatches in RTL order, exact digital codes and proposed materials.
  const gap=12,cw=(1320-36)/4,sy=1080;
- order.forEach((k,i)=>{const px=60+(3-i)*(cw+gap);x.fillStyle=shown[k];x.fillRect(px,sy,cw,84);x.strokeStyle="#9b9b9b";x.lineWidth=2;x.strokeRect(px,sy,cw,84);rtl(roles[k],px+cw,sy+110,25,"bold");x.direction="ltr";x.textAlign="right";x.font="22px Arial";x.fillStyle="#444";x.fillText(shown[k],px+cw,sy+142);rtl(rooms[room].materials[i],px+cw,sy+172,18);});
- rtl("يوسف ال همام للاستشارات المعمارية  ·  معاينة تقريبية وخامات مقترحة",1380,1320,19,"normal","#575960");
+ order.forEach((k,i)=>{const px=60+(3-i)*(cw+gap);x.fillStyle=shown[k];x.fillRect(px,sy,cw,84);x.strokeStyle="#9b9b9b";x.lineWidth=2;x.strokeRect(px,sy,cw,84);rtl(roles[k],px+cw,sy+110,25,"bold");x.direction="ltr";x.textAlign="right";x.font="22px Arial, \"DejaVu Sans\", sans-serif";x.fillStyle="#444";x.fillText(shown[k],px+cw,sy+142);rtl(rooms[room].materials[i],px+cw,sy+172,18);});
+ rtl("يوسف ال همام للاستشارات المعمارية، معاينة تقريبية وخامات مقترحة",1380,1320,19,"normal","#575960");
  return c;
 }
 function saveBoard(){try{let c=buildBoard(),a=document.createElement("a");a.href=c.toDataURL("image/png");a.download="color-moodboard-"+room+".png";document.body.append(a);a.click();a.remove();$("copyResult").textContent="تم تجهيز لوحة التصميم للحفظ."}catch(e){$("copyResult").textContent="تعذر حفظ الصورة. يمكنك مشاركة رابط التنسيق."}}
