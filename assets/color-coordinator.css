@@ -179,3 +179,64 @@
  .color-tool .board-dialog[data-motion="true"][open]{opacity:1;transform:none;transition:none}
  .color-tool .board-dialog[data-motion="true"][open]::backdrop{opacity:1;transition:none}
 }
+
+
+/* Studio: the image is the center of the editing workspace. */
+.color-tool{container-type:inline-size;container-name:roomstudio;max-width:1380px}
+.color-workspace.studio-layout{grid-template-columns:minmax(175px,.85fr) minmax(0,2.25fr) minmax(184px,.9fr);grid-template-areas:"rooms rooms rooms" "elements preview colors" "elements board colors";gap:12px;align-items:start}
+.studio-rooms{grid-area:rooms;display:flex;align-items:center;gap:16px;padding:12px 15px}
+.studio-rooms h2{font-size:15px;margin:0;white-space:nowrap}
+.studio-rooms .room-choices{grid-template-columns:repeat(6,minmax(0,1fr));flex:1;min-width:0;margin:0}
+.studio-elements{grid-area:elements}
+.studio-preview{grid-area:preview}
+.studio-colors{grid-area:colors}
+.studio-board{grid-area:board}
+.studio-layout .color-panel{padding:14px;border-radius:14px;min-width:0}
+.studio-layout .studio-rooms{padding:12px 15px}
+.studio-elements h2,.studio-colors h2{font-size:17px;margin-bottom:10px}
+.studio-preview .preview-head h2{font-size:19px}
+.studio-layout .lock-heading{align-items:flex-start;flex-wrap:wrap;gap:3px}
+.studio-layout .lock-heading .color-label{margin-bottom:2px}
+.studio-layout .color-roles{grid-template-columns:1fr;gap:6px}
+.studio-layout .lock-actions{display:grid;grid-template-columns:1fr;gap:4px;margin:8px 0 12px}
+.studio-layout .lock-toggle,.studio-layout .reset-locks{padding:5px 7px;white-space:normal;line-height:1.4}
+.studio-layout .reset-locks{min-height:34px}
+.studio-layout .color-presets{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:8px}
+.studio-layout .color-preset{font-size:11px;min-height:58px;padding:4px 1px;overflow-wrap:anywhere}
+.studio-layout .color-preset span{max-width:56px}
+.studio-layout .color-custom{gap:4px;flex-wrap:wrap}
+.studio-layout .color-custom input[type=color]{width:39px;min-height:42px}
+.studio-layout .color-custom input[type=text]{min-width:72px;padding:6px;font-size:16px}
+.studio-layout .color-custom button{min-height:42px;min-width:48px;padding:6px;font-size:12px;flex:1}
+.studio-layout .extra-colors{margin:4px 0 12px}
+.extra-colors summary{font-size:12px;color:var(--muted);min-height:34px;cursor:pointer;display:list-item}
+.extra-colors .color-presets{margin-top:6px}
+.material-controls{border-top:1px solid var(--line);padding-top:12px}
+.material-controls select{display:block;width:100%;min-height:44px;font:inherit;font-size:16px;line-height:1.45;border-radius:9px;background:var(--deep);color:var(--ink);border:1px solid var(--line);padding:8px}
+.material-controls select:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.material-sample{height:64px;border:1px solid #929497;border-radius:8px;margin-top:8px;background-size:80px 80px;background-color:var(--swatch,#fff)}
+.material-help{font-size:12px;color:var(--muted);line-height:1.6;margin:6px 0 0}
+.studio-board .board-heading{margin-top:0}
+.studio-board .color-swatch{background-size:64px 64px}
+.studio-board .palette-current{grid-template-columns:repeat(4,minmax(0,1fr))}
+.studio-layout .color-control-note:empty{display:none}
+.studio-preview .room-stage{aspect-ratio:3/2}
+.studio-preview .room-stage[data-tall="true"]{aspect-ratio:1/1}
+.studio-preview .room-stage canvas{object-fit:contain;background:#202124}
+@container roomstudio (max-width:850px){
+ .color-workspace.studio-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"rooms rooms" "preview preview" "elements colors" "board board"}
+ .studio-layout .studio-rooms{display:block}
+ .studio-rooms h2{margin-bottom:9px}
+ .studio-layout .room-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .studio-layout .color-roles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .studio-layout .lock-actions{grid-template-columns:1fr 1fr}
+ .studio-layout .color-presets{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@container roomstudio (max-width:520px){
+ .color-workspace.studio-layout{grid-template-columns:1fr;grid-template-areas:"rooms" "preview" "elements" "colors" "board";gap:9px}
+ .studio-layout .color-panel{padding:12px}
+ .studio-layout .studio-rooms .room-choice{font-size:12px}
+ .studio-layout .color-presets{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .studio-board .palette-current{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .studio-layout .material-sample{height:44px}
+}

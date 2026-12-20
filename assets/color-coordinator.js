@@ -20,13 +20,48 @@ const rooms={
  living:{label:"غرفة معيشة",tile:[0,0],materials:["دهان مطفي","خشب أو بورسلان","قماش منسوج","كتان أو قماش خفيف"]},
  majlis:{label:"مجلس",tile:[1,0],materials:["دهان مطفي","خشب أو بورسلان","قماش تنجيد أو مخمل","قماش منسوج"]},
  bedroom:{label:"غرفة نوم",tile:[0,1],materials:["دهان مطفي","خشب أو بورسلان","قماش تنجيد ومفارش","كتان أو قماش تعتيم"]},
- office:{label:"مكتب",tile:[1,1],materials:["دهان مطفي","خشب أو بورسلان","خشب مطلي وقماش","قماش أو ستائر ترشيح"]}
+ office:{label:"مكتب",tile:[1,1],materials:["دهان مطفي","خشب أو بورسلان","خشب مطلي وقماش","قماش أو ستائر ترشيح"]},
+ dining:{label:"غرفة طعام",tile:[0,0],extra:true},
+ kitchen:{label:"مطبخ",tile:[1,0],extra:true}
 };
+// Material IDs are stable sharing values; effects are illustrative, not product samples.
+const finishes={
+ matte:{label:"دهان مطفي",kind:"matte",note:"سطح هادئ بلمعة منخفضة."},
+ satin:{label:"دهان ساتان",kind:"satin",note:"لمعة خفيفة وملمس ناعم."},
+ plaster:{label:"لياسة زخرفية",kind:"stone",note:"تفاوت طفيف في الملمس والدرجة."},
+ wallpaper:{label:"ورق جدران نسيجي",kind:"fabric",note:"نسيج دقيق يضيف عمقًا للجدار."},
+ porcelain:{label:"بورسلان مطفي",kind:"tile",note:"مظهر بلاط هادئ وفواصل منتظمة."},
+ oak:{label:"خشب بلوط",kind:"wood",note:"عروق خشبية واضحة بدرجات طبيعية."},
+ walnut:{label:"خشب جوز",kind:"wooddark",note:"عروق خشبية أعمق وتباين أكبر."},
+ marble:{label:"رخام",kind:"marble",note:"عروق حجرية متغيرة ومظهر مصقول."},
+ limestone:{label:"حجر طبيعي",kind:"stone",note:"ملمس حجري وتفاوت طفيف."},
+ vinyl:{label:"فينيل خشبي",kind:"wood",note:"محاكاة لعروق الخشب."},
+ carpet:{label:"موكيت",kind:"fabric",note:"نسيج ناعم ومتقارب."},
+ fabric:{label:"قماش منسوج",kind:"fabric",note:"ملمس نسيجي دقيق."},
+ velvet:{label:"مخمل",kind:"velvet",note:"تدرج ناعم يتغير مع اتجاه الضوء."},
+ leather:{label:"جلد",kind:"leather",note:"ملمس محبب ولمعة خفيفة."},
+ painted:{label:"خشب مطلي",kind:"matte",note:"مظهر خشبي بطلاء متجانس."},
+ laminate:{label:"لامينيت مطفي",kind:"matte",note:"تشطيب موحد ولمعة منخفضة."},
+ veneer:{label:"قشرة خشب",kind:"wood",note:"عروق خشبية طولية."},
+ gloss:{label:"لامينيت لامع",kind:"satin",note:"لمعة تقريبية؛ لا تحاكي انعكاس الضوء الحقيقي."},
+ linen:{label:"كتان",kind:"linen",note:"نسيج واضح وخفيف."},
+ cotton:{label:"قطن",kind:"fabric",note:"ملمس قماشي ناعم."},
+ sheer:{label:"قماش شفاف",kind:"linen",note:"نسيج خفيف؛ الشفافية في الصورة تقريبية."},
+ blackout:{label:"قماش تعتيم",kind:"fabric",note:"نسيج كثيف؛ لا تحاكي الصورة نفاذية الضوء."},
+ roller:{label:"ستارة رول",kind:"fabric",note:"نسيج منتظم لستائر المطبخ."}
+};
+const materialOptions=(which,k)=>k==="wall"?["matte","satin","plaster","wallpaper"]:k==="floor"?(which==="kitchen"?["porcelain","marble","limestone","vinyl"]:["porcelain","oak","walnut","marble","limestone","vinyl","carpet"]):k==="furniture"?(which==="kitchen"?["laminate","veneer","painted","gloss"]:["fabric","velvet","leather","oak","walnut","painted"]):(which==="kitchen"?["roller","linen","cotton","sheer"]:["linen","cotton","velvet","sheer","blackout"]);
+const defaults={living:["matte","oak","fabric","linen"],majlis:["matte","porcelain","velvet","linen"],bedroom:["matte","oak","fabric","blackout"],office:["matte","oak","painted","linen"],dining:["matte","porcelain","oak","linen"],kitchen:["satin","porcelain","laminate","roller"]};
+const materialOverrides={};
+const materialId=(k,which=room)=>materialOverrides[which]?.[k]||defaults[which][order.indexOf(k)];
+const finish=(k,which=room)=>finishes[materialId(k,which)];
+const roleName=k=>k==="furniture"&&room==="kitchen"?"الخزائن":roles[k];
 let role="wall",room="living",locks={wall:"#FFFFFF"},selected=8,shown=null;
 const params=new URLSearchParams(location.search);
 if(Object.hasOwn(rooms,params.get("room")))room=params.get("room");
 if(params.has("scheme")&&Number.isInteger(Number(params.get("scheme")))&&Number(params.get("scheme"))>=0&&Number(params.get("scheme"))<styles.length)selected=Number(params.get("scheme"));
 if(params.get("palette")==="1"){locks={};order.forEach(k=>{let c=params.get(k);if(c&&/^#[0-9a-f]{6}$/i.test(c))locks[k]=c.toUpperCase()})}
+order.forEach(k=>{const m=params.get("mat-"+k);if(materialOptions(room,k).includes(m)){(materialOverrides[room]??={})[k]=m}});
 function fromHex(hex){const [r,g,b]=hex.slice(1).match(/../g).map(s=>parseInt(s,16)/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;let h=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));if(max===r)h=((g-b)/d)%6;else if(max===g)h=(b-r)/d+2;else h=(r-g)/d+4;h=((h*60)+360)%360;}return [h,s,l]}
 function hex(h,s,l){h=((h%360)+360)%360;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;const rgb=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return "#"+rgb.map(n=>Math.round((n+m)*255).toString(16).padStart(2,"0")).join("").toUpperCase()}
 // Theoretical schemes are HSL approximations of the traditional color wheel.
@@ -43,8 +78,9 @@ const curated=[
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const deltaHue=(from,to)=>((to-from+540)%360)-180;
 const hueDistance=(a,b)=>Math.abs(deltaHue(a,b));
+const isChromatic=(h,s,l)=>s>.105&&l>.055&&l<.965&&(1-Math.abs(2*l-1))*s>.10&&!(l>.82&&h>=20&&h<=65&&(1-Math.abs(2*l-1))*s<.20);
 function recommendations(anchor,key){
- const [h,s,l]=fromHex(anchor),neutral=s<.105||l<.055||l>.965;
+ const [h,s,l]=fromHex(anchor),neutral=!isChromatic(h,s,l);
  const root=neutral?35:h, sat=neutral?.16:clamp(s*.52,.17,.42);
  const result=[];
  // Anchor remains exact. Allocate the color accents to the remaining furniture and textiles first.
@@ -93,7 +129,7 @@ function recommendations(anchor,key){
 
 function multiplePalettes(fixed,which){
  const keys=order.filter(k=>fixed[k]);
- const chromatic=keys.filter(k=>{const [h,s,l]=fromHex(fixed[k]);return s>.12&&l>.07&&l<.94});
+ const chromatic=keys.filter(k=>{const [h,s,l]=fromHex(fixed[k]);return isChromatic(h,s,l)});
  const primary=chromatic.includes("wall")?"wall":chromatic[0]||keys[0]||"wall";
  const anchor=fixed[primary]||"#FFFFFF";
  const list=recommendations(anchor,primary);
@@ -114,6 +150,7 @@ function multiplePalettes(fixed,which){
    }
    if(which==="bedroom"){s*=.82;if(k==="wall")l=Math.max(l,.88);if(k==="curtain")l=clamp(l-.04,.24,.89)}
    if(which==="majlis"&&k==="furniture"){s=Math.min(.48,s*1.08);l=clamp(l-.035,.22,.83)}
+   if(which==="kitchen"){if(k==="wall")l=Math.max(l,.87);if(k==="floor")s*=.85}
    if(which==="office"){s*=.85;if(k==="wall")l=Math.max(l,.87)}
    // Do not force the unchosen wall to white when no color is locked.
    v[k]=hex(h,clamp(s,0,1),clamp(l,.025,.98));
@@ -126,7 +163,9 @@ function available(p){if(order.every(k=>locks[k]))return [];const seen=new Set()
 // A generated studio reference uses dedicated hues for the four editable materials.
 // The canvas maps them to a chosen palette while retaining shadows and texture.
 const sceneSrc="./assets/color-rooms-v3.webp";
-const sceneImage=new Image(), sceneCache=new Map();
+const sceneImage=new Image(), extraImage=new Image(), sceneCache=new Map();
+const isSceneReady=()=>rooms[room].extra?extraLoaded:loaded;
+let extraLoaded=false,extraFailed=false;
 let loaded=false,failed=false,photoJob=0,lastPhotoKey="",photoFade=null;
 const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
 const photoBuffer=document.createElement("canvas");
@@ -161,9 +200,11 @@ function fadePreviousPhoto(){
 reducedMotion.addEventListener?.("change",e=>{if(e.matches)stopPhotoFade()});
 function prepareScene(which){
  if(sceneCache.has(which))return sceneCache.get(which);
- const roomKey=which;const [ix,iy]=rooms[which].tile,w=sceneImage.naturalWidth/2,h=sceneImage.naturalHeight/2;
+ const roomKey=which,extra=rooms[which].extra,image=extra?extraImage:sceneImage;
+ const [ix,iy]=rooms[which].tile,w=image.naturalWidth/2,fullH=extra?image.naturalHeight:image.naturalHeight/2,h=extra?Math.min(fullH,w):fullH;
+ const y=extra?Math.max(0,Math.round((fullH-h)*.67)):iy*h;
  const temp=document.createElement("canvas");temp.width=w;temp.height=h;
- const c=temp.getContext("2d",{willReadFrequently:true});c.drawImage(sceneImage,ix*w,iy*h,w,h,0,0,w,h);
+ const c=temp.getContext("2d",{willReadFrequently:true});c.drawImage(image,ix*w,y,w,h,0,0,w,h);
  const img=c.getImageData(0,0,w,h),data=img.data,n=w*h,ids=new Int8Array(n),strength=new Float32Array(n),light=new Float32Array(n);
  ids.fill(-1);const hist=Array.from({length:4},()=>new Uint32Array(100)),counts=[0,0,0,0],keys=[120,25,209,325];
  for(let i=0;i<n;i++){
@@ -180,8 +221,32 @@ function prepareScene(which){
  const out={w,h,data,ids,strength,light,med};sceneCache.set(which,out);return out;
 }
 function hslRgb(h,s,l){h=((h%360)+360)%360;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;let a=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return a.map(n=>Math.round((n+m)*255))}
+// The sample patterns are deterministic. Apply lightness only on the corresponding
+// color-keyed surface, leaving the scene's existing geometry and shadows in place.
+function tone(kind,x,y,w=80,h=80,k=""){
+ const noise=((Math.imul((x|0)+17,73856093)^Math.imul((y|0)+31,19349663))>>>0)%101/100-.5;
+ const xx=x/w*80,yy=y/h*80;
+ const a=k==="floor"?xx*(1.35-.45*y/h):xx;
+ if(kind==="wood"||kind==="wooddark"){const grain=Math.sin(a*.95+Math.sin(yy*.12)*1.5)+.4*Math.sin(a*2.7+yy*.07);return grain*(kind==="wooddark"?15:11)+(Math.abs(a%23)<.55?-17:0)+noise*7}
+ if(kind==="marble"){const v=Math.sin(a*.13+yy*.11+Math.sin(yy*.047)*2.8);return Math.abs(v)>.96?22:noise*5-4*Math.sin(a*.11+yy*.15)}
+ if(kind==="tile"){return (yy%25<.45||a%28<.45?-19:0)+noise*3}
+ if(kind==="stone"){return 6*Math.sin(a*.31+Math.sin(yy*.17))+noise*16}
+ if(kind==="linen"||kind==="fabric"){return 8*Math.sin(xx*3.1)+7*Math.sin(yy*2.9)+noise*7}
+ if(kind==="velvet"){return 9*Math.sin(xx*.25+yy*.08)+noise*6}
+ if(kind==="leather"){return noise*13+3*Math.sin(xx*2+yy*2)}
+ if(kind==="satin"){return 6*Math.sin(xx*.04+yy*.11)+noise*1.5}
+ return noise*2;
+}
+const swatchCache=new Map();
+function swatch(color,id){
+ const key=color+"|"+id;if(swatchCache.has(key))return swatchCache.get(key);
+ const c=document.createElement("canvas");c.width=80;c.height=80;const ctx=c.getContext("2d"),img=ctx.createImageData(80,80),rgb=color.slice(1).match(/../g).map(x=>parseInt(x,16)),kind=finishes[id].kind;
+ for(let y=0;y<80;y++)for(let x=0;x<80;x++){const val=tone(kind,x,y);const j=(y*80+x)*4;for(let q=0;q<3;q++)img.data[j+q]=clamp(rgb[q]+val,0,255);img.data[j+3]=255}
+ ctx.putImageData(img,0,0);const url=c.toDataURL();if(swatchCache.size>120)swatchCache.clear();swatchCache.set(key,url);return url;
+}
+function photoKey(v){return room+"|"+order.map(k=>v[k]+":"+materialId(k)).join("|")}
 function paintPhoto(v){
- if(!loaded)return false;const src=prepareScene(room),canvas=$("roomCanvas");canvas.width=src.w;canvas.height=src.h;const ctx=canvas.getContext("2d"),out=ctx.createImageData(src.w,src.h),dst=out.data;dst.set(src.data);
+ if(!isSceneReady())return false;const src=prepareScene(room),canvas=$("roomCanvas");canvas.width=src.w;canvas.height=src.h;const ctx=canvas.getContext("2d"),out=ctx.createImageData(src.w,src.h),dst=out.data;dst.set(src.data);
  const targets=order.map(k=>{let [h,s,l]=fromHex(v[k]);return [h,s,clamp(l,.035,.96)]});
  // Build 100-level lookup tables, preserving contrast even on white and black finishes.
  const lut=targets.map(([h,s,l],k)=>Array.from({length:101},(_,i)=>{
@@ -190,43 +255,57 @@ function paintPhoto(v){
    const nl=clamp(l+(shade<0?shade*dark:shade*bright),.018,.985);
    return hslRgb(h,s,nl);
  }));
- for(let i=0;i<src.ids.length;i++){const k=src.ids[i];if(k<0)continue;let rgb=lut[k][Math.round(src.light[i]*100)],a=src.strength[i],j=i*4;for(let q=0;q<3;q++)dst[j+q]=Math.round(src.data[j+q]*(1-a)+rgb[q]*a)}
- ctx.putImageData(out,0,0);canvas.hidden=false;$("roomStage").dataset.photo="true";lastPhotoKey=room+"|"+order.map(k=>v[k]).join("|");if($("photoStatus").textContent!=="معاينة واقعية تقريبية")$("photoStatus").textContent="معاينة واقعية تقريبية";return true;
+ const kinds=order.map(k=>finish(k).kind);
+ for(let i=0;i<src.ids.length;i++){const k=src.ids[i];if(k<0)continue;const rgb=lut[k][Math.round(src.light[i]*100)],a=src.strength[i],j=i*4;
+ // Limit the effect so original shadows and chosen colors remain legible.
+ const x=i%src.w,y=Math.floor(i/src.w),t=tone(kinds[k],x,y,160,160,order[k])*.66;
+ for(let q=0;q<3;q++)dst[j+q]=Math.round(src.data[j+q]*(1-a)+clamp(rgb[q]+t,0,255)*a)}
+
+ ctx.putImageData(out,0,0);canvas.hidden=false;$("roomStage").dataset.photo="true";lastPhotoKey=photoKey(v);if($("photoStatus").textContent!=="معاينة واقعية تقريبية")$("photoStatus").textContent="معاينة واقعية تقريبية";return true;
 }
 function refreshPhoto(v,motion=false){
- const task=++photoJob;const key=room+"|"+order.map(k=>v[k]).join("|");
+ const task=++photoJob;const key=photoKey(v);
  requestAnimationFrame(()=>{
   if(task!==photoJob)return;
-  if(loaded&&lastPhotoKey===key&&!$("roomCanvas").hidden){if(!motion)stopPhotoFade();return}
+  if(isSceneReady()&&lastPhotoKey===key&&!$("roomCanvas").hidden){if(!motion)stopPhotoFade();return}
   try{
    let fade=false;
-   if(motion&&!reducedMotion.matches&&!document.hidden&&loaded&&lastPhotoKey){try{fade=snapshotPhoto()}catch(e){stopPhotoFade()}}
+   if(motion&&!reducedMotion.matches&&!document.hidden&&isSceneReady()&&lastPhotoKey){try{fade=snapshotPhoto()}catch(e){stopPhotoFade()}}
    else stopPhotoFade();
-   if(!paintPhoto(v)){$("photoStatus").textContent=failed?"المعاينة التوضيحية متاحة":"جارٍ تجهيز المعاينة الواقعية…";return}
+   if(!paintPhoto(v)){stopPhotoFade();$("roomCanvas").hidden=true;$("roomStage").removeAttribute("data-photo");$("photoStatus").textContent=(rooms[room].extra?extraFailed:failed)?"المعاينة التوضيحية متاحة":"جارٍ تجهيز المعاينة الواقعية…";return}
    if(fade){try{fadePreviousPhoto()}catch(e){stopPhotoFade()}}
   }catch(e){stopPhotoFade();failed=true;lastPhotoKey="";$("photoStatus").textContent="المعاينة التوضيحية متاحة";$("roomStage").removeAttribute("data-photo");$("roomCanvas").hidden=true}
  });
 }
 sceneImage.onload=()=>{loaded=true;failed=false;if(shown)refreshPhoto(shown)};
 sceneImage.onerror=()=>{failed=true;$("photoStatus").textContent="المعاينة التوضيحية متاحة"};sceneImage.src=sceneSrc;
+extraImage.onload=()=>{extraLoaded=true;extraFailed=false;if(shown&&rooms[room].extra)refreshPhoto(shown)};
+extraImage.onerror=()=>{extraFailed=true;if(rooms[room].extra)$("photoStatus").textContent="المعاينة التوضيحية متاحة"};
+extraImage.src="./assets/color-dining-kitchen.webp";
 function chosenName(){return order.every(k=>locks[k])?"تنسيق مخصص":styles[selected].name}
 function renderPreview(p,motion=false){
  document.querySelector(".color-tool").dataset.previewMotion=String(motion&&!reducedMotion.matches);
- const v=p[selected];shown={...v};order.forEach(k=>$("roomStage").style.setProperty("--"+k,v[k]));$("roomStage").setAttribute("aria-label","معاينة "+rooms[room].label+": "+order.map(k=>roles[k]+" "+v[k]).join("، "));
+ const v=p[selected];shown={...v};order.forEach(k=>$("roomStage").style.setProperty("--"+k,v[k]));$("roomStage").dataset.tall=String(Boolean(rooms[room].extra));$("roomStage").setAttribute("aria-label","معاينة "+rooms[room].label+": "+order.map(k=>roleName(k)+" "+v[k]+"، "+finish(k).label).join("؛ "));
  $("styleName").textContent=chosenName();$("selectedTip").textContent=order.every(k=>locks[k])?"ثبّتّ جميع العناصر. ألغ تثبيت أحدها لاستكشاف تنسيقات أخرى.":styles[selected].note;
  const palette=$("paletteCurrent");
  if(palette.children.length!==order.length){
   palette.replaceChildren(...order.map(()=>{const d=document.createElement("div");d.className="color-detail";const sw=document.createElement("div");sw.className="color-swatch";sw.setAttribute("aria-hidden","true");const b=document.createElement("b"),c=document.createElement("code"),m=document.createElement("small");m.className="material-note";d.append(sw,b,c,m);return d}));
  }
  const setText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
- order.forEach((k,i)=>{const d=palette.children[i];d.children[0].style.setProperty("--swatch",v[k]);setText(d.children[1],roles[k]+(locks[k]?" · ثابت":""));setText(d.children[2],v[k]);setText(d.children[3],rooms[room].materials[i])});
+ order.forEach((k,i)=>{const d=palette.children[i];d.children[0].style.setProperty("--swatch",v[k]);d.children[0].style.backgroundImage='url("'+swatch(v[k],materialId(k))+'")';setText(d.children[1],roleName(k)+(locks[k]?" · ثابت":""));setText(d.children[2],v[k]);setText(d.children[3],finish(k).label)});
  $("copyResult").textContent="";refreshPhoto(v,motion);syncControls();
 }
 function syncControls(){
  if(!shown)return;
- document.querySelectorAll(".color-role").forEach(b=>{const k=b.dataset.role;b.setAttribute("aria-pressed",String(k===role));b.querySelector(".role-swatch").style.background=shown[k];b.querySelector(".role-status").textContent=locks[k]?"مثبت":"مقترح";b.setAttribute("aria-label",roles[k]+(locks[k]?" مثبت ":" مقترح ")+shown[k])});
+ document.querySelectorAll(".color-role").forEach(b=>{const k=b.dataset.role;b.setAttribute("aria-pressed",String(k===role));b.querySelector(".role-swatch").style.background=shown[k];b.querySelector(".role-status").textContent=locks[k]?"مثبت":"مقترح";b.setAttribute("aria-label",roleName(k)+(locks[k]?" مثبت ":" مقترح ")+shown[k])});
  document.querySelectorAll(".room-choice").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.room===room)));
- $("lockToggle").setAttribute("aria-pressed",String(Boolean(locks[role])));$("lockToggle").textContent=locks[role]?"إلغاء تثبيت لون "+roles[role]:"تثبيت لون "+roles[role];
+ $("lockToggle").setAttribute("aria-pressed",String(Boolean(locks[role])));$("lockToggle").textContent=locks[role]?"إلغاء تثبيت لون "+roleName(role):"تثبيت لون "+roleName(role);
+ $("furnitureRoleLabel").textContent=roleName("furniture");
+ $("colorTarget").textContent="لون "+roleName(role);
+ $("materialLabel").textContent="خامة "+roleName(role);
+ const select=$("materialSelect"),opts=materialOptions(room,role);
+ if(select.dataset.options!==opts.join("|")){select.replaceChildren(...opts.map(id=>new Option(finishes[id].label,id)));select.dataset.options=opts.join("|")}
+ select.value=materialId(role);$("materialSample").style.setProperty("--swatch",shown[role]);$("materialSample").style.backgroundImage='url("'+swatch(shown[role],materialId(role))+'")';$("materialDescription").textContent=finish(role).note;
  $("lockCount").textContent="الألوان المثبتة: "+order.filter(k=>locks[k]).length+" من 4";
  let current=shown[role];
  $("customPicker").value=current.toLowerCase();$("hexColor").value=current;$("hexColor").removeAttribute("aria-invalid");
@@ -237,10 +316,10 @@ function render(motion=false){
  if(opts.length&&!opts.some(x=>x.i===selected))selected=opts[0].i;
  $("optionTitle").textContent=opts.length?"تنسيقات مقترحة ("+opts.length+")":"تنسيقات مقترحة";
  $("optionHelp").textContent=opts.length?"اختر التنسيق لمعاينته":"كل الألوان مثبتة. ألغ تثبيت لون لإظهار البدائل.";
- const cards=opts.map(({v,i})=>{const style=styles[i],b=document.createElement("button");b.type="button";b.className="color-option";b.dataset.styleIndex=String(i);b.setAttribute("aria-pressed",String(i===selected));b.setAttribute("aria-label",style.name+"، "+order.map(k=>roles[k]+" "+v[k]).join("، "));
+ const cards=opts.map(({v,i})=>{const style=styles[i],b=document.createElement("button");b.type="button";b.className="color-option";b.dataset.styleIndex=String(i);b.setAttribute("aria-pressed",String(i===selected));b.setAttribute("aria-label",style.name+"، "+order.map(k=>roleName(k)+" "+v[k]).join("، "));
  const title=document.createElement("span");title.className="option-name";title.textContent=style.name;
  const current=document.createElement("span");current.className="option-selected";current.textContent=i===selected?"محدد":"";title.append(current);
- const palette=document.createElement("span");palette.className="mini-palette";palette.setAttribute("aria-hidden","true");order.forEach(k=>{let sw=document.createElement("span");sw.style.backgroundColor=v[k];sw.title=roles[k]+" "+v[k];palette.append(sw)});
+ const palette=document.createElement("span");palette.className="mini-palette";palette.setAttribute("aria-hidden","true");order.forEach(k=>{let sw=document.createElement("span");sw.style.backgroundColor=v[k];sw.title=roleName(k)+" "+v[k];palette.append(sw)});
  const note=document.createElement("small");note.textContent=style.note;b.append(title,palette,note);
  b.addEventListener("click",e=>{selected=i;document.querySelectorAll(".color-option").forEach(x=>{const active=Number(x.dataset.styleIndex)===i;x.setAttribute("aria-pressed",String(active));x.querySelector(".option-selected").textContent=active?"محدد":""});renderPreview(p,pointerAction(e));if(e.detail>0&&window.matchMedia("(max-width: 900px)").matches)$("preview-title").scrollIntoView({block:"start",behavior:"auto"})});
  return {b,group:style.group};
@@ -250,6 +329,7 @@ function render(motion=false){
  $("theoryOptions").closest("section").hidden=!theory.length;$("interiorOptions").closest("section").hidden=!interior.length;
  renderPreview(p,motion);$("colorNote").textContent="";
 }
+$("materialSelect").addEventListener("change",e=>{const id=e.target.value;if(!materialOptions(room,role).includes(id))return;(materialOverrides[room]??={})[role]=id;renderPreview(multiplePalettes(locks,room),false)});
 function setBase(c,motion=false){locks[role]=c.toUpperCase();render(motion)}
 document.querySelectorAll(".color-role").forEach(b=>b.addEventListener("click",()=>{role=b.dataset.role;syncControls();$("colorNote").textContent=""}));
 document.querySelectorAll(".room-choice").forEach(b=>b.addEventListener("click",e=>{room=b.dataset.room;render(pointerAction(e))}));
@@ -260,21 +340,22 @@ $("resetLocks").addEventListener("click",e=>{locks={};render(pointerAction(e))})
 function applyHex(e){let x=$("hexColor").value.trim();if(/^#?[0-9a-f]{6}$/i.test(x)){setBase("#"+x.replace("#",""),pointerAction(e));}else{$("hexColor").setAttribute("aria-invalid","true");$("colorNote").textContent="أدخل رمزًا من ست خانات، مثل #AABBCC.";}}
 $("applyHex").addEventListener("click",applyHex);$("hexColor").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();applyHex()}});$("hexColor").addEventListener("input",()=>{$("hexColor").removeAttribute("aria-invalid");$("colorNote").textContent=""});
 async function copyText(txt){if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(txt);return}catch(e){}}const t=document.createElement("textarea");t.value=txt;t.style.position="fixed";t.style.opacity="0";document.body.append(t);t.select();const ok=document.execCommand("copy");t.remove();if(!ok)throw Error("copy")}
-$("copyPalette").addEventListener("click",async()=>{try{await copyText(rooms[room].label+" | "+chosenName()+"\n"+order.map(k=>roles[k]+": "+shown[k]).join("\n"));$("copyResult").textContent="تم نسخ أكواد الألوان."}catch(e){$("copyResult").textContent="تعذر النسخ؛ يمكنك نسخ الأكواد الظاهرة."}});
+$("copyPalette").addEventListener("click",async()=>{try{await copyText(rooms[room].label+" | "+chosenName()+"\n"+order.map(k=>roleName(k)+": "+shown[k]+"، "+finish(k).label).join("\n"));$("copyResult").textContent="تم نسخ الألوان والخامات."}catch(e){$("copyResult").textContent="تعذر النسخ؛ يمكنك نسخ الأكواد الظاهرة."}});
 function shareUrl(){
- const url=new URL("https://yousefalhammam-cpu.github.io/architectural-consultancy/colors.html");url.searchParams.set("palette","1");url.searchParams.set("room",room);url.searchParams.set("scheme",String(selected));order.forEach(k=>{if(locks[k])url.searchParams.set(k,locks[k])});return url.href;
+ const url=new URL("https://yousefalhammam-cpu.github.io/architectural-consultancy/colors.html");url.searchParams.set("palette","1");url.searchParams.set("room",room);url.searchParams.set("scheme",String(selected));order.forEach(k=>{if(locks[k])url.searchParams.set(k,locks[k]);url.searchParams.set("mat-"+k,materialId(k))});return url.href;
 }
 function buildBoard(){
  const w=1440,h=1350,c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#F3F1ED";x.fillRect(0,0,w,h);x.fillStyle="#2B2D31";
  function rtl(t,px,py,size,weight="normal",color="#2B2D31"){x.font=weight+" "+size+"px \"IBM Plex Sans Arabic\", \"Noto Sans Arabic\", Tahoma, Arial, sans-serif";x.fillStyle=color;x.direction="rtl";x.textAlign="right";x.textBaseline="middle";x.fillText(t,px,py)}
  rtl("لوحة التصميم",1380,72,48,"bold");rtl(rooms[room].label+"، "+chosenName(),1380,135,31);
  const y=180,iw=1320,ih=880;
- if(loaded){paintPhoto(shown);x.drawImage($("roomCanvas"),60,y,iw,ih)}
+ if(isSceneReady()){paintPhoto(shown);const image=$("roomCanvas"),scale=Math.min(iw/image.width,ih/image.height),pw=image.width*scale,ph=image.height*scale;x.fillStyle="#E4E0D9";x.fillRect(60,y,iw,ih);x.drawImage(image,60+(iw-pw)/2,y+(ih-ph)/2,pw,ph)}
  else{order.forEach((k,i)=>{x.fillStyle=shown[k];x.fillRect(60+i*330,y,330,ih)})}
  // Four swatches in RTL order, exact digital codes and proposed materials.
  const gap=12,cw=(1320-36)/4,sy=1080;
- order.forEach((k,i)=>{const px=60+(3-i)*(cw+gap);x.fillStyle=shown[k];x.fillRect(px,sy,cw,84);x.strokeStyle="#9b9b9b";x.lineWidth=2;x.strokeRect(px,sy,cw,84);rtl(roles[k],px+cw,sy+110,25,"bold");x.direction="ltr";x.textAlign="right";x.font="22px Arial, \"DejaVu Sans\", sans-serif";x.fillStyle="#444";x.fillText(shown[k],px+cw,sy+142);rtl(rooms[room].materials[i],px+cw,sy+172,18);});
- rtl("يوسف ال همام للاستشارات المعمارية، معاينة تقريبية وخامات مقترحة",1380,1320,19,"normal","#575960");
+ order.forEach((k,i)=>{const px=60+(3-i)*(cw+gap);x.fillStyle=shown[k];x.fillRect(px,sy,cw,84);
+ const kind=finish(k).kind,im=x.getImageData(px,sy,cw,84);for(let j=0;j<im.data.length;j+=4){const n=j/4,delta=tone(kind,n%im.width,Math.floor(n/im.width),80,80);for(let q=0;q<3;q++)im.data[j+q]=clamp(im.data[j+q]+delta,0,255)}x.putImageData(im,px,sy);x.strokeStyle="#9b9b9b";x.lineWidth=2;x.strokeRect(px,sy,cw,84);rtl(roleName(k),px+cw,sy+110,25,"bold");x.direction="ltr";x.textAlign="right";x.font="22px Arial, \"DejaVu Sans\", sans-serif";x.fillStyle="#444";x.fillText(shown[k],px+cw,sy+142);rtl(finish(k).label,px+cw,sy+172,18);});
+ rtl("يوسف ال همام للاستشارات المعمارية، معاينة تقريبية للألوان والخامات",1380,1320,19,"normal","#575960");
  return c;
 }
 let boardObjectUrl=null;
@@ -282,6 +363,6 @@ function saveBoard(e){try{stopPhotoFade();const c=buildBoard(),raw=atob(c.toData
 $("closeBoard").addEventListener("click",e=>{$("boardDialog").dataset.motion=String(pointerAction(e));$("boardDialog").close()});
 $("boardDialog").addEventListener("cancel",()=>{$("boardDialog").dataset.motion="false"});
 $("saveBoard").addEventListener("click",saveBoard);
-$("shareBoard").addEventListener("click",async()=>{const url=shareUrl();try{if(navigator.share){let data={title:"لوحة تصميم "+rooms[room].label,text:chosenName(),url};if(navigator.canShare&&loaded){try{const raw=atob(buildBoard().toDataURL("image/png").split(",")[1]);const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const file=new File([bytes],"color-moodboard-"+room+".png",{type:"image/png"});if(navigator.canShare({files:[file]}))data={title:data.title,text:data.text,files:[file]}}catch(e){}}await navigator.share(data);$("copyResult").textContent="تم فتح المشاركة."}else{await copyText(url);$("copyResult").textContent="تم نسخ رابط التنسيق."}}catch(e){if(e?.name==="AbortError")return;try{await copyText(url);$("copyResult").textContent="تم نسخ رابط التنسيق."}catch(e2){$("shareLink").href=url;$("shareLink").hidden=false;$("copyResult").textContent="افتح رابط التنسيق للمشاركة."}}});
+$("shareBoard").addEventListener("click",async()=>{const url=shareUrl();try{if(navigator.share){let data={title:"لوحة تصميم "+rooms[room].label,text:chosenName(),url};if(navigator.canShare&&isSceneReady()){try{const raw=atob(buildBoard().toDataURL("image/png").split(",")[1]);const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const file=new File([bytes],"color-moodboard-"+room+".png",{type:"image/png"});if(navigator.canShare({files:[file]}))data={title:data.title,text:data.text,files:[file]}}catch(e){}}await navigator.share(data);$("copyResult").textContent="تم فتح المشاركة."}else{await copyText(url);$("copyResult").textContent="تم نسخ رابط التنسيق."}}catch(e){if(e?.name==="AbortError")return;try{await copyText(url);$("copyResult").textContent="تم نسخ رابط التنسيق."}catch(e2){$("shareLink").href=url;$("shareLink").hidden=false;$("copyResult").textContent="افتح رابط التنسيق للمشاركة."}}});
 render();
 })();
