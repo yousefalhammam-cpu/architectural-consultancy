@@ -227,7 +227,9 @@ function buildBoard(){
  rtl("يوسف ال همام للاستشارات المعمارية، معاينة تقريبية وخامات مقترحة",1380,1320,19,"normal","#575960");
  return c;
 }
-function saveBoard(){try{let c=buildBoard(),a=document.createElement("a");a.href=c.toDataURL("image/png");a.download="color-moodboard-"+room+".png";document.body.append(a);a.click();a.remove();$("copyResult").textContent="تم تجهيز لوحة التصميم للحفظ."}catch(e){$("copyResult").textContent="تعذر حفظ الصورة. يمكنك مشاركة رابط التنسيق."}}
+let boardObjectUrl=null;
+function saveBoard(){try{const c=buildBoard(),raw=atob(c.toDataURL("image/png").split(",")[1]),data=Uint8Array.from(raw,ch=>ch.charCodeAt(0));if(boardObjectUrl)URL.revokeObjectURL(boardObjectUrl);boardObjectUrl=URL.createObjectURL(new Blob([data],{type:"image/png"}));$("boardImage").src=boardObjectUrl;$("downloadBoard").href=boardObjectUrl;$("downloadBoard").download="color-moodboard-"+room+".png";$("boardDialog").showModal();$("copyResult").textContent="لوحة التصميم جاهزة للتنزيل."}catch(e){$("copyResult").textContent="تعذر إعداد الصورة. يمكنك مشاركة رابط التنسيق."}}
+$("closeBoard").addEventListener("click",()=>$("boardDialog").close());
 $("saveBoard").addEventListener("click",saveBoard);
 $("shareBoard").addEventListener("click",async()=>{const url=shareUrl();try{if(navigator.share){let data={title:"لوحة تصميم "+rooms[room].label,text:chosenName(),url};if(navigator.canShare&&loaded){try{const raw=atob(buildBoard().toDataURL("image/png").split(",")[1]);const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const file=new File([bytes],"color-moodboard-"+room+".png",{type:"image/png"});if(navigator.canShare({files:[file]}))data={title:data.title,text:data.text,files:[file]}}catch(e){}}await navigator.share(data);$("copyResult").textContent="تم فتح المشاركة."}else{await copyText(url);$("copyResult").textContent="تم نسخ رابط التنسيق."}}catch(e){if(e?.name==="AbortError")return;try{await copyText(url);$("copyResult").textContent="تم نسخ رابط التنسيق."}catch(e2){$("shareLink").href=url;$("shareLink").hidden=false;$("copyResult").textContent="افتح رابط التنسيق للمشاركة."}}});
 render();
