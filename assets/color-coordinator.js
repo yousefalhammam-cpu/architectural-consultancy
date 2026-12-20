@@ -15,7 +15,18 @@ const styles=[
 {name:"كلاسيكي فاخر",note:"درجات عميقة ومحايدة ولمسات غنية",group:"interior"}
 ];
 const $=id=>document.getElementById(id);
-let role="wall",base="#FFFFFF",selected=1;
+
+const rooms={
+ living:{label:"غرفة معيشة",tile:[0,0],materials:["دهان مطفي","خشب أو بورسلان","قماش منسوج","كتان أو قماش خفيف"]},
+ majlis:{label:"مجلس",tile:[1,0],materials:["دهان مطفي","خشب أو بورسلان","قماش تنجيد أو مخمل","قماش منسوج"]},
+ bedroom:{label:"غرفة نوم",tile:[0,1],materials:["دهان مطفي","خشب أو بورسلان","قماش تنجيد ومفارش","كتان أو قماش تعتيم"]},
+ office:{label:"مكتب",tile:[1,1],materials:["دهان مطفي","خشب أو بورسلان","خشب مطلي وقماش","قماش أو ستائر ترشيح"]}
+};
+let role="wall",room="living",locks={wall:"#FFFFFF"},selected=8,shown=null;
+const params=new URLSearchParams(location.search);
+if(Object.hasOwn(rooms,params.get("room")))room=params.get("room");
+if(params.has("scheme")&&Number.isInteger(Number(params.get("scheme")))&&Number(params.get("scheme"))>=0&&Number(params.get("scheme"))<styles.length)selected=Number(params.get("scheme"));
+if(params.get("palette")==="1"){locks={};order.forEach(k=>{let c=params.get(k);if(c&&/^#[0-9a-f]{6}$/i.test(c))locks[k]=c.toUpperCase()})}
 function fromHex(hex){const [r,g,b]=hex.slice(1).match(/../g).map(s=>parseInt(s,16)/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;let h=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));if(max===r)h=((g-b)/d)%6;else if(max===g)h=(b-r)/d+2;else h=(r-g)/d+4;h=((h*60)+360)%360;}return [h,s,l]}
 function hex(h,s,l){h=((h%360)+360)%360;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;const rgb=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return "#"+rgb.map(n=>Math.round((n+m)*255).toString(16).padStart(2,"0")).join("").toUpperCase()}
 // Theoretical schemes are HSL approximations of the traditional color wheel.
@@ -79,22 +90,145 @@ function recommendations(anchor,key){
  });
  return result;
 }
-function renderPreview(p){let v=p[selected];order.forEach(k=>$("roomStage").style.setProperty("--"+k,v[k]));$("roomStage").setAttribute("aria-label","معاينة غرفة: "+order.map(k=>roles[k]+" "+v[k]).join("، "));$("styleName").textContent=styles[selected].name;$("selectedTip").textContent=styles[selected].note;$("paletteCurrent").replaceChildren(...order.map(k=>{let d=document.createElement("div");d.className="color-detail";let sw=document.createElement("div");sw.className="color-swatch";sw.style.setProperty("--swatch",v[k]);sw.setAttribute("aria-hidden","true");let b=document.createElement("b");b.textContent=roles[k];let c=document.createElement("code");c.textContent=v[k];d.append(sw,b,c);return d}));$("copyResult").textContent="";}
-function render(){let p=recommendations(base,role);document.querySelectorAll(".color-role").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.role===role)));document.querySelectorAll(".color-preset").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.color===base)));$("customPicker").value=base.toLowerCase();$("hexColor").value=base;$("hexColor").removeAttribute("aria-invalid");$("colorNote").textContent="";const cards=styles.map((style,i)=>{
-const b=document.createElement("button");b.type="button";b.className="color-option";b.dataset.styleIndex=String(i);b.setAttribute("aria-pressed",String(i===selected));b.setAttribute("aria-label",style.name+"، "+order.map(k=>roles[k]+" "+p[i][k]).join("، "));
-const title=document.createElement("span");title.className="option-name";title.textContent=style.name;
-const current=document.createElement("span");current.className="option-selected";current.textContent=i===selected?"محدد":"";title.append(current);
-const palette=document.createElement("span");palette.className="mini-palette";palette.setAttribute("aria-hidden","true");
-order.forEach(k=>{let sw=document.createElement("span");sw.style.backgroundColor=p[i][k];sw.title=roles[k]+" "+p[i][k];palette.append(sw)});
-const note=document.createElement("small");note.textContent=style.note;b.append(title,palette,note);
-b.addEventListener("click",()=>{selected=i;document.querySelectorAll(".color-option").forEach(x=>{const active=Number(x.dataset.styleIndex)===i;x.setAttribute("aria-pressed",String(active));x.querySelector(".option-selected").textContent=active?"محدد":""});renderPreview(p);if(window.matchMedia("(max-width: 900px)").matches)$("preview-title").scrollIntoView({block:"start",behavior:"auto"})});return b});
-$("theoryOptions").replaceChildren(...cards.filter((_,i)=>styles[i].group==="theory"));$("interiorOptions").replaceChildren(...cards.filter((_,i)=>styles[i].group==="interior"));renderPreview(p)}
-function setBase(c){base=c.toUpperCase();render()}
-document.querySelectorAll(".color-role").forEach(b=>b.addEventListener("click",()=>{role=b.dataset.role;render()}));
+
+function multiplePalettes(fixed,which){
+ const keys=order.filter(k=>fixed[k]);
+ const chromatic=keys.filter(k=>{const [h,s,l]=fromHex(fixed[k]);return s>.12&&l>.07&&l<.94});
+ const primary=chromatic.includes("wall")?"wall":chromatic[0]||keys[0]||"wall";
+ const anchor=fixed[primary]||"#FFFFFF";
+ const list=recommendations(anchor,primary);
+ const hues=chromatic.map(k=>fromHex(fixed[k])[0]);
+ const spread=hues.length>1?Math.max(...hues.flatMap(a=>hues.map(b=>hueDistance(a,b)))):0;
+ return list.map((original,index)=>{
+  const v={...original};
+  if(!keys.length){if(index>=5)v.wall=curated[index-5].wall;else{const [fh,fs]=fromHex(v.furniture);v.wall=hex(fh,Math.min(fs,.12),.91)}}
+  for(const k of order){
+   if(fixed[k]){v[k]=fixed[k];continue}
+   let [h,s,l]=fromHex(v[k]);
+   if(keys.length>1&&hues.length){
+    const offsets=index===0?[0]:index===1?[0,-30,30]:index===2?[0,180]:index===3?[0,150,210]:index===4?[0,120,240]:[0,-30,30,150,180,210];
+    const candidates=hues.flatMap(a=>offsets.map(b=>(a+b+360)%360));
+    let best=candidates.reduce((a,b)=>score(b)<score(a)?b:a);
+    function score(test){return hueDistance(test,h)*.78+hues.reduce((total,a)=>total+Math.min(...offsets.map(o=>hueDistance(test,a+o))),0)/hues.length*.62}
+    if(s>.11&&!(k==="floor"&&index>=5)){h=(h+deltaHue(h,best)*.65+360)%360;if(spread>90)s*=k==="wall"||k==="floor"?.60:.79}
+   }
+   if(which==="bedroom"){s*=.82;if(k==="wall")l=Math.max(l,.88);if(k==="curtain")l=clamp(l-.04,.24,.89)}
+   if(which==="majlis"&&k==="furniture"){s=Math.min(.48,s*1.08);l=clamp(l-.035,.22,.83)}
+   if(which==="office"){s*=.85;if(k==="wall")l=Math.max(l,.87)}
+   // Do not force the unchosen wall to white when no color is locked.
+   v[k]=hex(h,clamp(s,0,1),clamp(l,.025,.98));
+  }
+  return v;
+ });
+}
+function available(p){if(order.every(k=>locks[k]))return [];const seen=new Set();return p.map((v,i)=>({v,i})).filter(({v})=>{const k=order.map(r=>v[r]).join("|");if(seen.has(k))return false;seen.add(k);return true})}
+
+// A generated studio reference uses dedicated hues for the four editable materials.
+// The canvas maps them to a chosen palette while retaining shadows and texture.
+const sceneSrc="./assets/color-rooms-v3.webp";
+const sceneImage=new Image(), sceneCache=new Map();
+let loaded=false,failed=false,photoJob=0;
+function prepareScene(which){
+ if(sceneCache.has(which))return sceneCache.get(which);
+ const roomKey=which;const [ix,iy]=rooms[which].tile,w=sceneImage.naturalWidth/2,h=sceneImage.naturalHeight/2;
+ const temp=document.createElement("canvas");temp.width=w;temp.height=h;
+ const c=temp.getContext("2d",{willReadFrequently:true});c.drawImage(sceneImage,ix*w,iy*h,w,h,0,0,w,h);
+ const img=c.getImageData(0,0,w,h),data=img.data,n=w*h,ids=new Int8Array(n),strength=new Float32Array(n),light=new Float32Array(n);
+ ids.fill(-1);const hist=Array.from({length:4},()=>new Uint32Array(100)),counts=[0,0,0,0],keys=[120,25,209,325];
+ for(let i=0;i<n;i++){
+  const j=i*4,r=data[j]/255,g=data[j+1]/255,b=data[j+2]/255,ma=Math.max(r,g,b),mi=Math.min(r,g,b),d=ma-mi,l=(ma+mi)/2;
+  if(d<.055)continue;let hue=ma===r?((g-b)/d)%6:ma===g?(b-r)/d+2:(r-g)/d+4;hue=(hue*60+360)%360;
+  let which=0,dist=Infinity;for(let k=0;k<4;k++){const dx=hueDistance(keys[k],hue);if(dx<dist){dist=dx;which=k}}
+  if(dist>53)continue;
+  if(roomKey==="office"&&i/w>h*.77&&which===3)which=1;
+  const a=clamp((d-.055)/.095,0,1)*clamp((55-dist)/15,0,1);
+  if(a<.05)continue;ids[i]=which;strength[i]=a;light[i]=l;
+  if(a>.8){hist[which][Math.min(99,Math.floor(l*100))]++;counts[which]++}
+ }
+ const med=hist.map((v,k)=>{let total=0;for(let i=0;i<100;i++){total+=v[i];if(total>=counts[k]*.5)return (i+.5)/100}return .5});
+ const out={w,h,data,ids,strength,light,med};sceneCache.set(which,out);return out;
+}
+function hslRgb(h,s,l){h=((h%360)+360)%360;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;let a=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return a.map(n=>Math.round((n+m)*255))}
+function paintPhoto(v){
+ if(!loaded)return false;const src=prepareScene(room),canvas=$("roomCanvas");canvas.width=src.w;canvas.height=src.h;const ctx=canvas.getContext("2d"),out=ctx.createImageData(src.w,src.h),dst=out.data;dst.set(src.data);
+ const targets=order.map(k=>{let [h,s,l]=fromHex(v[k]);return [h,s,clamp(l,.035,.96)]});
+ // Build 100-level lookup tables, preserving contrast even on white and black finishes.
+ const lut=targets.map(([h,s,l],k)=>Array.from({length:101},(_,i)=>{
+   const med=clamp(src.med[k],.12,.9),x=i/100,shade=x<med?(x-med)/med:(x-med)/(1-med);
+   const dark=clamp(l*.63+.11,.09,.60),bright=clamp((1-l)*.40+.06,.07,.41);
+   const nl=clamp(l+(shade<0?shade*dark:shade*bright),.018,.985);
+   return hslRgb(h,s,nl);
+ }));
+ for(let i=0;i<src.ids.length;i++){const k=src.ids[i];if(k<0)continue;let rgb=lut[k][Math.round(src.light[i]*100)],a=src.strength[i],j=i*4;for(let q=0;q<3;q++)dst[j+q]=Math.round(src.data[j+q]*(1-a)+rgb[q]*a)}
+ ctx.putImageData(out,0,0);canvas.hidden=false;$("roomStage").dataset.photo="true";$("photoStatus").textContent="معاينة واقعية تقريبية";return true;
+}
+function refreshPhoto(v){let task=++photoJob;requestAnimationFrame(()=>{if(task!==photoJob)return;try{if(!paintPhoto(v))$("photoStatus").textContent=failed?"المعاينة التوضيحية متاحة":"جارٍ تجهيز المعاينة الواقعية…"}catch(e){failed=true;$("photoStatus").textContent="المعاينة التوضيحية متاحة";$("roomStage").removeAttribute("data-photo");$("roomCanvas").hidden=true}})}
+sceneImage.onload=()=>{loaded=true;failed=false;if(shown)refreshPhoto(shown)};
+sceneImage.onerror=()=>{failed=true;$("photoStatus").textContent="المعاينة التوضيحية متاحة"};sceneImage.src=sceneSrc;
+function chosenName(){return order.every(k=>locks[k])?"تنسيق مخصص":styles[selected].name}
+function renderPreview(p){
+ const v=p[selected];shown={...v};order.forEach(k=>$("roomStage").style.setProperty("--"+k,v[k]));$("roomStage").setAttribute("aria-label","معاينة "+rooms[room].label+": "+order.map(k=>roles[k]+" "+v[k]).join("، "));
+ $("styleName").textContent=chosenName();$("selectedTip").textContent=order.every(k=>locks[k])?"ثبّتّ جميع العناصر. ألغ تثبيت أحدها لاستكشاف تنسيقات أخرى.":styles[selected].note;
+ $("paletteCurrent").replaceChildren(...order.map((k,i)=>{let d=document.createElement("div");d.className="color-detail";let sw=document.createElement("div");sw.className="color-swatch";sw.style.setProperty("--swatch",v[k]);sw.setAttribute("aria-hidden","true");let b=document.createElement("b");b.textContent=roles[k]+(locks[k]?" · ثابت":"");let c=document.createElement("code");c.textContent=v[k];let m=document.createElement("small");m.textContent=rooms[room].materials[i];m.className="material-note";d.append(sw,b,c,m);return d}));
+ $("copyResult").textContent="";refreshPhoto(v);syncControls();
+}
+function syncControls(){
+ if(!shown)return;
+ document.querySelectorAll(".color-role").forEach(b=>{const k=b.dataset.role;b.setAttribute("aria-pressed",String(k===role));b.querySelector(".role-swatch").style.background=shown[k];b.querySelector(".role-status").textContent=locks[k]?"مثبت":"مقترح";b.setAttribute("aria-label",roles[k]+(locks[k]?" مثبت ":" مقترح ")+shown[k])});
+ document.querySelectorAll(".room-choice").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.room===room)));
+ $("lockToggle").setAttribute("aria-pressed",String(Boolean(locks[role])));$("lockToggle").textContent=locks[role]?"إلغاء تثبيت لون "+roles[role]:"تثبيت لون "+roles[role];
+ $("lockCount").textContent="الألوان المثبتة: "+order.filter(k=>locks[k]).length+" من 4";
+ let current=shown[role];
+ $("customPicker").value=current.toLowerCase();$("hexColor").value=current;$("hexColor").removeAttribute("aria-invalid");
+ document.querySelectorAll(".color-preset").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.color===current)));
+}
+function render(){
+ const p=multiplePalettes(locks,room),opts=available(p);
+ if(opts.length&&!opts.some(x=>x.i===selected))selected=opts[0].i;
+ $("optionTitle").textContent=opts.length?"تنسيقات مقترحة ("+opts.length+")":"تنسيقات مقترحة";
+ $("optionHelp").textContent=opts.length?"اختر التنسيق لمعاينته":"كل الألوان مثبتة. ألغ تثبيت لون لإظهار البدائل.";
+ const cards=opts.map(({v,i})=>{const style=styles[i],b=document.createElement("button");b.type="button";b.className="color-option";b.dataset.styleIndex=String(i);b.setAttribute("aria-pressed",String(i===selected));b.setAttribute("aria-label",style.name+"، "+order.map(k=>roles[k]+" "+v[k]).join("، "));
+ const title=document.createElement("span");title.className="option-name";title.textContent=style.name;
+ const current=document.createElement("span");current.className="option-selected";current.textContent=i===selected?"محدد":"";title.append(current);
+ const palette=document.createElement("span");palette.className="mini-palette";palette.setAttribute("aria-hidden","true");order.forEach(k=>{let sw=document.createElement("span");sw.style.backgroundColor=v[k];sw.title=roles[k]+" "+v[k];palette.append(sw)});
+ const note=document.createElement("small");note.textContent=style.note;b.append(title,palette,note);
+ b.addEventListener("click",()=>{selected=i;document.querySelectorAll(".color-option").forEach(x=>{const active=Number(x.dataset.styleIndex)===i;x.setAttribute("aria-pressed",String(active));x.querySelector(".option-selected").textContent=active?"محدد":""});renderPreview(p);if(window.matchMedia("(max-width: 900px)").matches)$("preview-title").scrollIntoView({block:"start",behavior:"auto"})});
+ return {b,group:style.group};
+ });
+ const theory=cards.filter(x=>x.group==="theory").map(x=>x.b),interior=cards.filter(x=>x.group==="interior").map(x=>x.b);
+ $("theoryOptions").replaceChildren(...theory);$("interiorOptions").replaceChildren(...interior);
+ $("theoryOptions").closest("section").hidden=!theory.length;$("interiorOptions").closest("section").hidden=!interior.length;
+ renderPreview(p);$("colorNote").textContent="";
+}
+function setBase(c){locks[role]=c.toUpperCase();render()}
+document.querySelectorAll(".color-role").forEach(b=>b.addEventListener("click",()=>{role=b.dataset.role;syncControls();$("colorNote").textContent=""}));
+document.querySelectorAll(".room-choice").forEach(b=>b.addEventListener("click",()=>{room=b.dataset.room;render()}));
 document.querySelectorAll(".color-preset").forEach(b=>b.addEventListener("click",()=>setBase(b.dataset.color)));
 $("customPicker").addEventListener("input",e=>setBase(e.target.value));
+$("lockToggle").addEventListener("click",()=>{if(locks[role])delete locks[role];else locks[role]=shown[role];render()});
+$("resetLocks").addEventListener("click",()=>{locks={};render()});
 function applyHex(){let x=$("hexColor").value.trim();if(/^#?[0-9a-f]{6}$/i.test(x)){setBase("#"+x.replace("#",""));}else{$("hexColor").setAttribute("aria-invalid","true");$("colorNote").textContent="أدخل رمزًا من ست خانات، مثل #AABBCC.";}}
 $("applyHex").addEventListener("click",applyHex);$("hexColor").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();applyHex()}});$("hexColor").addEventListener("input",()=>{$("hexColor").removeAttribute("aria-invalid");$("colorNote").textContent=""});
-$("copyPalette").addEventListener("click",async()=>{let v=recommendations(base,role)[selected],txt=styles[selected].name+"\n"+order.map(k=>roles[k]+": "+v[k]).join("\n");try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(txt)}else{const t=document.createElement("textarea");t.value=txt;t.style.position="fixed";t.style.opacity="0";document.body.append(t);t.select();const ok=document.execCommand("copy");t.remove();if(!ok)throw Error("copy")} $("copyResult").textContent="تم نسخ أكواد الألوان."}catch(e){$("copyResult").textContent="تعذر النسخ؛ يمكنك نسخ الأكواد الظاهرة."}});
+async function copyText(txt){if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(txt);return}catch(e){}}const t=document.createElement("textarea");t.value=txt;t.style.position="fixed";t.style.opacity="0";document.body.append(t);t.select();const ok=document.execCommand("copy");t.remove();if(!ok)throw Error("copy")}
+$("copyPalette").addEventListener("click",async()=>{try{await copyText(rooms[room].label+" | "+chosenName()+"\n"+order.map(k=>roles[k]+": "+shown[k]).join("\n"));$("copyResult").textContent="تم نسخ أكواد الألوان."}catch(e){$("copyResult").textContent="تعذر النسخ؛ يمكنك نسخ الأكواد الظاهرة."}});
+function shareUrl(){
+ const url=new URL("https://yousefalhammam-cpu.github.io/architectural-consultancy/colors.html");url.searchParams.set("palette","1");url.searchParams.set("room",room);url.searchParams.set("scheme",String(selected));order.forEach(k=>{if(locks[k])url.searchParams.set(k,locks[k])});return url.href;
+}
+function buildBoard(){
+ const w=1440,h=1350,c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#F3F1ED";x.fillRect(0,0,w,h);x.fillStyle="#2B2D31";
+ function rtl(t,px,py,size,weight="normal",color="#2B2D31"){x.font=weight+" "+size+"px Arial, sans-serif";x.fillStyle=color;x.direction="rtl";x.textAlign="right";x.textBaseline="middle";x.fillText(t,px,py)}
+ rtl("لوحة التصميم",1380,72,48,"bold");rtl(rooms[room].label+"  |  "+chosenName(),1380,135,31);
+ const y=180,iw=1320,ih=880;
+ if(loaded){paintPhoto(shown);x.drawImage($("roomCanvas"),60,y,iw,ih)}
+ else{order.forEach((k,i)=>{x.fillStyle=shown[k];x.fillRect(60+i*330,y,330,ih)})}
+ // Four swatches in RTL order, exact digital codes and proposed materials.
+ const gap=12,cw=(1320-36)/4,sy=1080;
+ order.forEach((k,i)=>{const px=60+(3-i)*(cw+gap);x.fillStyle=shown[k];x.fillRect(px,sy,cw,84);x.strokeStyle="#9b9b9b";x.lineWidth=2;x.strokeRect(px,sy,cw,84);rtl(roles[k],px+cw,sy+110,25,"bold");x.direction="ltr";x.textAlign="right";x.font="22px Arial";x.fillStyle="#444";x.fillText(shown[k],px+cw,sy+142);rtl(rooms[room].materials[i],px+cw,sy+172,18);});
+ rtl("يوسف ال همام للاستشارات المعمارية  ·  معاينة تقريبية وخامات مقترحة",1380,1320,19,"normal","#575960");
+ return c;
+}
+function saveBoard(){try{let c=buildBoard(),a=document.createElement("a");a.href=c.toDataURL("image/png");a.download="color-moodboard-"+room+".png";document.body.append(a);a.click();a.remove();$("copyResult").textContent="تم تجهيز لوحة التصميم للحفظ."}catch(e){$("copyResult").textContent="تعذر حفظ الصورة. يمكنك مشاركة رابط التنسيق."}}
+$("saveBoard").addEventListener("click",saveBoard);
+$("shareBoard").addEventListener("click",async()=>{const url=shareUrl();try{if(navigator.share){let data={title:"لوحة تصميم "+rooms[room].label,text:chosenName(),url};if(navigator.canShare&&loaded){try{const raw=atob(buildBoard().toDataURL("image/png").split(",")[1]);const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const file=new File([bytes],"color-moodboard-"+room+".png",{type:"image/png"});if(navigator.canShare({files:[file]}))data={title:data.title,text:data.text,files:[file]}}catch(e){}}await navigator.share(data);$("copyResult").textContent="تم فتح المشاركة."}else{await copyText(url);$("copyResult").textContent="تم نسخ رابط التنسيق."}}catch(e){if(e?.name==="AbortError")return;try{await copyText(url);$("copyResult").textContent="تم نسخ رابط التنسيق."}catch(e2){$("shareLink").href=url;$("shareLink").hidden=false;$("copyResult").textContent="افتح رابط التنسيق للمشاركة."}}});
 render();
 })();
