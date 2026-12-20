@@ -135,3 +135,47 @@
 .board-dialog-actions{margin-top:12px;display:grid;gap:8px}
 .board-dialog-actions .primary-link{justify-content:center;min-height:45px}
 .board-dialog-actions p{font-size:12px;line-height:1.7;color:var(--muted);margin:0}
+
+
+/* Room studio interaction polish — Emil's short, purposeful press and state feedback.
+   Keep the existing site easing/duration tokens and avoid layout animation. */
+.color-tool :is(button,summary){touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.color-tool :is(input[type="text"],input[type="color"]){font-size:16px}
+.color-tool :is(.room-choice,.lock-toggle,.reset-locks,.preview-actions button,.board-dialog-head button){min-height:44px}
+.color-tool .color-option{transition:transform var(--ui-press,120ms) var(--ui-ease),border-color 150ms ease;padding:13px;border-width:1px}
+.color-tool .color-option[aria-pressed=true]{border-width:1px;padding:13px;box-shadow:inset 0 0 0 1px var(--green)}
+.color-tool .color-option .option-name{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:5px}
+.color-tool .color-option .option-selected{min-inline-size:2.5em;text-align:end}
+.color-tool :is(.room-choice,.color-role,.color-preset,.lock-toggle,.reset-locks,.color-option):active:not(:focus-visible){transform:scale(.97)}
+.color-tool button:focus-visible:active{transform:none;transition:none}
+.color-tool[data-preview-motion="true"] :is(.color-detail .color-swatch,.role-swatch){transition:background-color 150ms ease}
+#previousRoomCanvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:9;pointer-events:none;display:block}
+.color-tool #previousRoomCanvas[hidden]{display:none!important}
+@media (hover:hover) and (pointer:fine){
+ .color-tool :is(.room-choice,.color-role,.color-preset,.lock-toggle,.color-option):hover:not([aria-pressed=true]){border-color:var(--muted)}
+}
+@media (max-width:760px){
+ .color-tool .color-option,.color-tool .color-option[aria-pressed=true]{padding:11px}
+}
+.board-dialog{overscroll-behavior:contain;max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.board-dialog img{max-height:62dvh}
+@supports (transition-behavior:allow-discrete){
+ .board-dialog[data-motion="true"]{
+  opacity:0;transform:scale(.96);transform-origin:center;
+  transition:opacity 200ms var(--ui-ease),transform 200ms var(--ui-ease),display 200ms allow-discrete,overlay 200ms allow-discrete;
+ }
+ .board-dialog[data-motion="true"][open]{opacity:1;transform:scale(1);transition-duration:250ms}
+ .board-dialog[data-motion="true"]::backdrop{
+  opacity:0;transition:opacity 200ms var(--ui-ease),display 200ms allow-discrete,overlay 200ms allow-discrete;
+ }
+ .board-dialog[data-motion="true"][open]::backdrop{opacity:1;transition-duration:250ms}
+ @starting-style{
+  .board-dialog[data-motion="true"][open]{opacity:0;transform:scale(.96)}
+  .board-dialog[data-motion="true"][open]::backdrop{opacity:0}
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .color-tool :is(button,a,summary):active{transform:none!important}
+ .color-tool .board-dialog[data-motion="true"][open]{opacity:1;transform:none;transition:none}
+ .color-tool .board-dialog[data-motion="true"][open]::backdrop{opacity:1;transition:none}
+}

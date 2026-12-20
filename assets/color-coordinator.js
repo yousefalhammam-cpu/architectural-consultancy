@@ -127,7 +127,38 @@ function available(p){if(order.every(k=>locks[k]))return [];const seen=new Set()
 // The canvas maps them to a chosen palette while retaining shadows and texture.
 const sceneSrc="./assets/color-rooms-v3.webp";
 const sceneImage=new Image(), sceneCache=new Map();
-let loaded=false,failed=false,photoJob=0;
+let loaded=false,failed=false,photoJob=0,lastPhotoKey="",photoFade=null;
+const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
+const photoBuffer=document.createElement("canvas");
+const pointerAction=e=>Boolean(e&&e.detail>0&&!reducedMotion.matches);
+function stopPhotoFade(){
+ if(photoFade){photoFade.cancel();photoFade=null}
+ $("previousRoomCanvas").hidden=true;
+}
+function snapshotPhoto(){
+ const canvas=$("roomCanvas"),old=$("previousRoomCanvas");
+ if(canvas.hidden||!canvas.width||!canvas.height||!canvas.animate)return false;
+ photoBuffer.width=canvas.width;photoBuffer.height=canvas.height;
+ const ctx=photoBuffer.getContext("2d");
+ if(!ctx)return false;
+ ctx.drawImage(canvas,0,0);
+ if(photoFade&&!old.hidden){
+  ctx.globalAlpha=Number(getComputedStyle(old).opacity);
+  ctx.drawImage(old,0,0,canvas.width,canvas.height);
+  ctx.globalAlpha=1;
+ }
+ stopPhotoFade();
+ old.width=canvas.width;old.height=canvas.height;
+ const out=old.getContext("2d");if(!out)return false;
+ out.drawImage(photoBuffer,0,0);return true;
+}
+function fadePreviousPhoto(){
+ const old=$("previousRoomCanvas");old.hidden=false;
+ const anim=old.animate([{opacity:1},{opacity:0}],{duration:150,easing:"ease",fill:"both"});
+ photoFade=anim;
+ anim.onfinish=()=>{if(photoFade===anim){old.hidden=true;photoFade=null;anim.cancel()}};
+}
+reducedMotion.addEventListener?.("change",e=>{if(e.matches)stopPhotoFade()});
 function prepareScene(which){
  if(sceneCache.has(which))return sceneCache.get(which);
  const roomKey=which;const [ix,iy]=rooms[which].tile,w=sceneImage.naturalWidth/2,h=sceneImage.naturalHeight/2;
@@ -160,17 +191,36 @@ function paintPhoto(v){
    return hslRgb(h,s,nl);
  }));
  for(let i=0;i<src.ids.length;i++){const k=src.ids[i];if(k<0)continue;let rgb=lut[k][Math.round(src.light[i]*100)],a=src.strength[i],j=i*4;for(let q=0;q<3;q++)dst[j+q]=Math.round(src.data[j+q]*(1-a)+rgb[q]*a)}
- ctx.putImageData(out,0,0);canvas.hidden=false;$("roomStage").dataset.photo="true";$("photoStatus").textContent="معاينة واقعية تقريبية";return true;
+ ctx.putImageData(out,0,0);canvas.hidden=false;$("roomStage").dataset.photo="true";lastPhotoKey=room+"|"+order.map(k=>v[k]).join("|");if($("photoStatus").textContent!=="معاينة واقعية تقريبية")$("photoStatus").textContent="معاينة واقعية تقريبية";return true;
 }
-function refreshPhoto(v){let task=++photoJob;requestAnimationFrame(()=>{if(task!==photoJob)return;try{if(!paintPhoto(v))$("photoStatus").textContent=failed?"المعاينة التوضيحية متاحة":"جارٍ تجهيز المعاينة الواقعية…"}catch(e){failed=true;$("photoStatus").textContent="المعاينة التوضيحية متاحة";$("roomStage").removeAttribute("data-photo");$("roomCanvas").hidden=true}})}
+function refreshPhoto(v,motion=false){
+ const task=++photoJob;const key=room+"|"+order.map(k=>v[k]).join("|");
+ requestAnimationFrame(()=>{
+  if(task!==photoJob)return;
+  if(loaded&&lastPhotoKey===key&&!$("roomCanvas").hidden){if(!motion)stopPhotoFade();return}
+  try{
+   let fade=false;
+   if(motion&&!reducedMotion.matches&&!document.hidden&&loaded&&lastPhotoKey){try{fade=snapshotPhoto()}catch(e){stopPhotoFade()}}
+   else stopPhotoFade();
+   if(!paintPhoto(v)){$("photoStatus").textContent=failed?"المعاينة التوضيحية متاحة":"جارٍ تجهيز المعاينة الواقعية…";return}
+   if(fade){try{fadePreviousPhoto()}catch(e){stopPhotoFade()}}
+  }catch(e){stopPhotoFade();failed=true;lastPhotoKey="";$("photoStatus").textContent="المعاينة التوضيحية متاحة";$("roomStage").removeAttribute("data-photo");$("roomCanvas").hidden=true}
+ });
+}
 sceneImage.onload=()=>{loaded=true;failed=false;if(shown)refreshPhoto(shown)};
 sceneImage.onerror=()=>{failed=true;$("photoStatus").textContent="المعاينة التوضيحية متاحة"};sceneImage.src=sceneSrc;
 function chosenName(){return order.every(k=>locks[k])?"تنسيق مخصص":styles[selected].name}
-function renderPreview(p){
+function renderPreview(p,motion=false){
+ document.querySelector(".color-tool").dataset.previewMotion=String(motion&&!reducedMotion.matches);
  const v=p[selected];shown={...v};order.forEach(k=>$("roomStage").style.setProperty("--"+k,v[k]));$("roomStage").setAttribute("aria-label","معاينة "+rooms[room].label+": "+order.map(k=>roles[k]+" "+v[k]).join("، "));
  $("styleName").textContent=chosenName();$("selectedTip").textContent=order.every(k=>locks[k])?"ثبّتّ جميع العناصر. ألغ تثبيت أحدها لاستكشاف تنسيقات أخرى.":styles[selected].note;
- $("paletteCurrent").replaceChildren(...order.map((k,i)=>{let d=document.createElement("div");d.className="color-detail";let sw=document.createElement("div");sw.className="color-swatch";sw.style.setProperty("--swatch",v[k]);sw.setAttribute("aria-hidden","true");let b=document.createElement("b");b.textContent=roles[k]+(locks[k]?" · ثابت":"");let c=document.createElement("code");c.textContent=v[k];let m=document.createElement("small");m.textContent=rooms[room].materials[i];m.className="material-note";d.append(sw,b,c,m);return d}));
- $("copyResult").textContent="";refreshPhoto(v);syncControls();
+ const palette=$("paletteCurrent");
+ if(palette.children.length!==order.length){
+  palette.replaceChildren(...order.map(()=>{const d=document.createElement("div");d.className="color-detail";const sw=document.createElement("div");sw.className="color-swatch";sw.setAttribute("aria-hidden","true");const b=document.createElement("b"),c=document.createElement("code"),m=document.createElement("small");m.className="material-note";d.append(sw,b,c,m);return d}));
+ }
+ const setText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
+ order.forEach((k,i)=>{const d=palette.children[i];d.children[0].style.setProperty("--swatch",v[k]);setText(d.children[1],roles[k]+(locks[k]?" · ثابت":""));setText(d.children[2],v[k]);setText(d.children[3],rooms[room].materials[i])});
+ $("copyResult").textContent="";refreshPhoto(v,motion);syncControls();
 }
 function syncControls(){
  if(!shown)return;
@@ -182,7 +232,7 @@ function syncControls(){
  $("customPicker").value=current.toLowerCase();$("hexColor").value=current;$("hexColor").removeAttribute("aria-invalid");
  document.querySelectorAll(".color-preset").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.color===current)));
 }
-function render(){
+function render(motion=false){
  const p=multiplePalettes(locks,room),opts=available(p);
  if(opts.length&&!opts.some(x=>x.i===selected))selected=opts[0].i;
  $("optionTitle").textContent=opts.length?"تنسيقات مقترحة ("+opts.length+")":"تنسيقات مقترحة";
@@ -192,22 +242,22 @@ function render(){
  const current=document.createElement("span");current.className="option-selected";current.textContent=i===selected?"محدد":"";title.append(current);
  const palette=document.createElement("span");palette.className="mini-palette";palette.setAttribute("aria-hidden","true");order.forEach(k=>{let sw=document.createElement("span");sw.style.backgroundColor=v[k];sw.title=roles[k]+" "+v[k];palette.append(sw)});
  const note=document.createElement("small");note.textContent=style.note;b.append(title,palette,note);
- b.addEventListener("click",()=>{selected=i;document.querySelectorAll(".color-option").forEach(x=>{const active=Number(x.dataset.styleIndex)===i;x.setAttribute("aria-pressed",String(active));x.querySelector(".option-selected").textContent=active?"محدد":""});renderPreview(p);if(window.matchMedia("(max-width: 900px)").matches)$("preview-title").scrollIntoView({block:"start",behavior:"auto"})});
+ b.addEventListener("click",e=>{selected=i;document.querySelectorAll(".color-option").forEach(x=>{const active=Number(x.dataset.styleIndex)===i;x.setAttribute("aria-pressed",String(active));x.querySelector(".option-selected").textContent=active?"محدد":""});renderPreview(p,pointerAction(e));if(e.detail>0&&window.matchMedia("(max-width: 900px)").matches)$("preview-title").scrollIntoView({block:"start",behavior:"auto"})});
  return {b,group:style.group};
  });
  const theory=cards.filter(x=>x.group==="theory").map(x=>x.b),interior=cards.filter(x=>x.group==="interior").map(x=>x.b);
  $("theoryOptions").replaceChildren(...theory);$("interiorOptions").replaceChildren(...interior);
  $("theoryOptions").closest("section").hidden=!theory.length;$("interiorOptions").closest("section").hidden=!interior.length;
- renderPreview(p);$("colorNote").textContent="";
+ renderPreview(p,motion);$("colorNote").textContent="";
 }
-function setBase(c){locks[role]=c.toUpperCase();render()}
+function setBase(c,motion=false){locks[role]=c.toUpperCase();render(motion)}
 document.querySelectorAll(".color-role").forEach(b=>b.addEventListener("click",()=>{role=b.dataset.role;syncControls();$("colorNote").textContent=""}));
-document.querySelectorAll(".room-choice").forEach(b=>b.addEventListener("click",()=>{room=b.dataset.room;render()}));
-document.querySelectorAll(".color-preset").forEach(b=>b.addEventListener("click",()=>setBase(b.dataset.color)));
+document.querySelectorAll(".room-choice").forEach(b=>b.addEventListener("click",e=>{room=b.dataset.room;render(pointerAction(e))}));
+document.querySelectorAll(".color-preset").forEach(b=>b.addEventListener("click",e=>setBase(b.dataset.color,pointerAction(e))));
 $("customPicker").addEventListener("input",e=>setBase(e.target.value));
-$("lockToggle").addEventListener("click",()=>{if(locks[role])delete locks[role];else locks[role]=shown[role];render()});
-$("resetLocks").addEventListener("click",()=>{locks={};render()});
-function applyHex(){let x=$("hexColor").value.trim();if(/^#?[0-9a-f]{6}$/i.test(x)){setBase("#"+x.replace("#",""));}else{$("hexColor").setAttribute("aria-invalid","true");$("colorNote").textContent="أدخل رمزًا من ست خانات، مثل #AABBCC.";}}
+$("lockToggle").addEventListener("click",e=>{if(locks[role])delete locks[role];else locks[role]=shown[role];render(pointerAction(e))});
+$("resetLocks").addEventListener("click",e=>{locks={};render(pointerAction(e))});
+function applyHex(e){let x=$("hexColor").value.trim();if(/^#?[0-9a-f]{6}$/i.test(x)){setBase("#"+x.replace("#",""),pointerAction(e));}else{$("hexColor").setAttribute("aria-invalid","true");$("colorNote").textContent="أدخل رمزًا من ست خانات، مثل #AABBCC.";}}
 $("applyHex").addEventListener("click",applyHex);$("hexColor").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();applyHex()}});$("hexColor").addEventListener("input",()=>{$("hexColor").removeAttribute("aria-invalid");$("colorNote").textContent=""});
 async function copyText(txt){if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(txt);return}catch(e){}}const t=document.createElement("textarea");t.value=txt;t.style.position="fixed";t.style.opacity="0";document.body.append(t);t.select();const ok=document.execCommand("copy");t.remove();if(!ok)throw Error("copy")}
 $("copyPalette").addEventListener("click",async()=>{try{await copyText(rooms[room].label+" | "+chosenName()+"\n"+order.map(k=>roles[k]+": "+shown[k]).join("\n"));$("copyResult").textContent="تم نسخ أكواد الألوان."}catch(e){$("copyResult").textContent="تعذر النسخ؛ يمكنك نسخ الأكواد الظاهرة."}});
@@ -228,8 +278,9 @@ function buildBoard(){
  return c;
 }
 let boardObjectUrl=null;
-function saveBoard(){try{const c=buildBoard(),raw=atob(c.toDataURL("image/png").split(",")[1]),data=Uint8Array.from(raw,ch=>ch.charCodeAt(0));if(boardObjectUrl)URL.revokeObjectURL(boardObjectUrl);boardObjectUrl=URL.createObjectURL(new Blob([data],{type:"image/png"}));$("boardImage").src=boardObjectUrl;$("downloadBoard").href=boardObjectUrl;$("downloadBoard").download="color-moodboard-"+room+".png";$("boardDialog").showModal();$("copyResult").textContent="لوحة التصميم جاهزة للتنزيل."}catch(e){$("copyResult").textContent="تعذر إعداد الصورة. يمكنك مشاركة رابط التنسيق."}}
-$("closeBoard").addEventListener("click",()=>$("boardDialog").close());
+function saveBoard(e){try{stopPhotoFade();const c=buildBoard(),raw=atob(c.toDataURL("image/png").split(",")[1]),data=Uint8Array.from(raw,ch=>ch.charCodeAt(0));if(boardObjectUrl)URL.revokeObjectURL(boardObjectUrl);boardObjectUrl=URL.createObjectURL(new Blob([data],{type:"image/png"}));$("boardImage").src=boardObjectUrl;$("downloadBoard").href=boardObjectUrl;$("downloadBoard").download="color-moodboard-"+room+".png";$("boardDialog").dataset.motion=String(pointerAction(e));$("boardDialog").showModal();$("copyResult").textContent="لوحة التصميم جاهزة للتنزيل."}catch(e){$("copyResult").textContent="تعذر إعداد الصورة. يمكنك مشاركة رابط التنسيق."}}
+$("closeBoard").addEventListener("click",e=>{$("boardDialog").dataset.motion=String(pointerAction(e));$("boardDialog").close()});
+$("boardDialog").addEventListener("cancel",()=>{$("boardDialog").dataset.motion="false"});
 $("saveBoard").addEventListener("click",saveBoard);
 $("shareBoard").addEventListener("click",async()=>{const url=shareUrl();try{if(navigator.share){let data={title:"لوحة تصميم "+rooms[room].label,text:chosenName(),url};if(navigator.canShare&&loaded){try{const raw=atob(buildBoard().toDataURL("image/png").split(",")[1]);const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const file=new File([bytes],"color-moodboard-"+room+".png",{type:"image/png"});if(navigator.canShare({files:[file]}))data={title:data.title,text:data.text,files:[file]}}catch(e){}}await navigator.share(data);$("copyResult").textContent="تم فتح المشاركة."}else{await copyText(url);$("copyResult").textContent="تم نسخ رابط التنسيق."}}catch(e){if(e?.name==="AbortError")return;try{await copyText(url);$("copyResult").textContent="تم نسخ رابط التنسيق."}catch(e2){$("shareLink").href=url;$("shareLink").hidden=false;$("copyResult").textContent="افتح رابط التنسيق للمشاركة."}}});
 render();
