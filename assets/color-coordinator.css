@@ -74,3 +74,20 @@
 @media(max-width:350px){.color-preset{font-size:11px}.color-option .mini-palette{gap:3px}.color-options-heading span{font-size:11px}}
 
 .color-custom input[type=text]{flex:1 1 0;width:0;min-width:0}.color-custom button{flex:0 0 auto;min-width:67px;white-space:nowrap;font-family:inherit;font-size:14px}.color-tool button:focus-visible,.color-tool input:focus-visible{outline:2px solid var(--green);outline-offset:3px}@media(prefers-reduced-motion:reduce){.color-option{transition:none}}
+
+.selected-tip{margin:12px 0 0;color:var(--muted);font-size:13px;line-height:1.7}
+.color-style-group{margin-bottom:22px}
+.color-style-group h3{font-size:17px;margin:0 0 8px;font-weight:650}
+.color-style-group>p{color:var(--muted);font-size:13px;line-height:1.7;margin:0 0 12px}
+.color-guidance,.color-sources{margin:16px 0;padding:18px}
+.color-guidance h2{margin:0 0 8px;font-size:19px}
+.color-guidance p,.color-sources p,.color-sources li{font-size:13px;line-height:1.8;color:var(--muted);margin:9px 0}
+.color-ratio{display:grid;grid-template-columns:6fr 3fr 1fr;gap:3px;direction:rtl;overflow:hidden;border-radius:8px;min-height:36px}
+.color-ratio span{display:grid;place-items:center;background:#D9DADC;color:#2B2D31;font:600 12px system-ui}
+.color-ratio span:nth-child(2){background:#878B91;color:white}.color-ratio span:nth-child(3){background:#FFC93C;color:#2B2D31}
+.color-sources summary{cursor:pointer;font-weight:650;line-height:1.6}
+.color-sources ul{padding-inline-start:20px}
+.color-sources a{color:var(--green);text-decoration:underline;text-underline-offset:3px}
+.color-option .option-name{min-height:1.5em}
+#preview-title{scroll-margin-top:86px}
+@media(max-width:760px){.color-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.color-option{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:11px}.color-option[aria-pressed=true]{padding:10px}.color-option .mini-palette{margin:4px 0;grid-row:auto;grid-column:auto;gap:3px}.color-option .mini-palette span{height:26px}.color-option small{font-size:11px;line-height:1.6}.color-option .option-name{font-size:14px;flex-wrap:wrap;gap:2px}.color-option .option-selected{font-size:10px}.color-style-group h3{font-size:16px}.color-guidance,.color-sources{padding:14px}}
