@@ -1,18 +1,277 @@
 (()=>{"use strict";
 const roles={wall:"الجدران",floor:"الأرضية",furniture:"الأثاث",curtain:"الستائر"}, order=Object.keys(roles);
+// Original, adaptable palettes inspired by documented design traditions.
 const styles=[
-{name:"أحادي اللون",note:"درجات فاتحة ومتوسطة وعميقة من عائلة واحدة",group:"theory"},
-{name:"متجاور",note:"درجات قريبة على دائرة الألوان",group:"theory"},
-{name:"متكامل",note:"لونان متقابلان مع خلفية هادئة",group:"theory"},
-{name:"متكامل منقسم",note:"درجتان حول اللون المقابل",group:"theory"},
-{name:"ثلاثي",note:"ثلاث عائلات لونية موزعة على الدائرة",group:"theory"},
-{name:"دافئ وطبيعي",note:"بيج وخشب دافئ وكتان",group:"interior"},
-{name:"ترابي",note:"طيني وزيتوني مع درجات رملية",group:"interior"},
-{name:"حجري بارد",note:"رمادي معدني ولمسات هادئة",group:"interior"},
-{name:"إسكندنافي",note:"خلفيات فاتحة وخشب طبيعي",group:"interior"},
-{name:"ياباندي",note:"حياد دافئ وتباين خشبي أعمق",group:"interior"},
-{name:"ساحلي",note:"رمل وأبيض وألوان مستوحاة من البحر",group:"interior"},
-{name:"كلاسيكي فاخر",note:"درجات عميقة ومحايدة ولمسات غنية",group:"interior"}
+ {
+  "slug": "scandinavian",
+  "name": "إسكندنافي",
+  "note": "أبيض دافئ وخشب فاتح وكتان",
+  "group": "modern",
+  "palette": [
+   "#F8F5EF",
+   "#D6BC98",
+   "#AFB8AB",
+   "#F0EDE5"
+  ],
+  "materials": [
+   "matte",
+   "oak",
+   "fabric",
+   "linen"
+  ]
+ },
+ {
+  "slug": "bauhaus",
+  "name": "باوهاوس",
+  "note": "محايد وظيفي مع أحمر وأزرق أساسيين",
+  "group": "modern",
+  "palette": [
+   "#F3F1EA",
+   "#A5A6A3",
+   "#B74236",
+   "#456A95"
+  ],
+  "materials": [
+   "matte",
+   "porcelain",
+   "painted",
+   "cotton"
+  ]
+ },
+ {
+  "slug": "de-stijl",
+  "name": "دي ستيل",
+  "note": "تباين هندسي مع أزرق وأصفر وأسود",
+  "group": "modern",
+  "palette": [
+   "#F8F8F5",
+   "#35373B",
+   "#2456A5",
+   "#E3BC43"
+  ],
+  "materials": [
+   "matte",
+   "porcelain",
+   "painted",
+   "cotton"
+  ]
+ },
+ {
+  "slug": "midcentury-modern",
+  "name": "حداثة منتصف القرن",
+  "note": "خشب جوز وزيتوني وخردلي",
+  "group": "modern",
+  "palette": [
+   "#EDE5D5",
+   "#815D42",
+   "#73805A",
+   "#C9A34C"
+  ],
+  "materials": [
+   "matte",
+   "walnut",
+   "fabric",
+   "linen"
+  ]
+ },
+ {
+  "slug": "minimalism",
+  "name": "المينيمالية",
+  "note": "أبيض ورمادي دافئ وتدرجات هادئة",
+  "group": "modern",
+  "palette": [
+   "#F2F0EB",
+   "#B8B5AD",
+   "#8F8C84",
+   "#E5E2DB"
+  ],
+  "materials": [
+   "matte",
+   "porcelain",
+   "fabric",
+   "sheer"
+  ]
+ },
+ {
+  "slug": "art-deco",
+  "name": "آرت ديكو",
+  "note": "زمردي وخشب داكن وذهبي معتّق",
+  "group": "historic",
+  "palette": [
+   "#E8DFD0",
+   "#514038",
+   "#28594D",
+   "#C5A86C"
+  ],
+  "materials": [
+   "satin",
+   "marble",
+   "velvet",
+   "velvet"
+  ]
+ },
+ {
+  "slug": "neoclassical",
+  "name": "كلاسيكية جديدة",
+  "note": "عاجي ورخام بيج وأزرق رمادي",
+  "group": "historic",
+  "palette": [
+   "#F0E8D9",
+   "#C9BDA7",
+   "#768D9C",
+   "#C9B99B"
+  ],
+  "materials": [
+   "satin",
+   "marble",
+   "velvet",
+   "linen"
+  ]
+ },
+ {
+  "slug": "victorian",
+  "name": "فيكتوري",
+  "note": "خشب داكن وعنابي وأخضر عميق",
+  "group": "historic",
+  "palette": [
+   "#D7C1A9",
+   "#654735",
+   "#813F4F",
+   "#51694B"
+  ],
+  "materials": [
+   "wallpaper",
+   "walnut",
+   "velvet",
+   "velvet"
+  ]
+ },
+ {
+  "slug": "arts-crafts",
+  "name": "الفنون والحرف",
+  "note": "بلوط دافئ وألوان نباتية وطينية",
+  "group": "historic",
+  "palette": [
+   "#E4D8BD",
+   "#AD8153",
+   "#687B52",
+   "#AF7157"
+  ],
+  "materials": [
+   "matte",
+   "oak",
+   "fabric",
+   "linen"
+  ]
+ },
+ {
+  "slug": "industrial",
+  "name": "صناعي",
+  "note": "رمادي خرساني وجلد بني وفحمي",
+  "group": "historic",
+  "palette": [
+   "#D9DADA",
+   "#8B8C88",
+   "#A56D46",
+   "#545B60"
+  ],
+  "materials": [
+   "plaster",
+   "limestone",
+   "leather",
+   "linen"
+  ]
+ },
+ {
+  "slug": "japandi",
+  "name": "ياباندي",
+  "note": "جريج دافئ وخشب داكن وكتان",
+  "group": "regional",
+  "palette": [
+   "#E9E2D5",
+   "#8D745C",
+   "#595B4D",
+   "#C9BDA6"
+  ],
+  "materials": [
+   "plaster",
+   "walnut",
+   "fabric",
+   "linen"
+  ]
+ },
+ {
+  "slug": "mediterranean",
+  "name": "متوسطي",
+  "note": "أوف وايت وتيراكوتا وزيتوني",
+  "group": "regional",
+  "palette": [
+   "#F5EFE3",
+   "#BD795B",
+   "#78815B",
+   "#DCC7A9"
+  ],
+  "materials": [
+   "plaster",
+   "porcelain",
+   "fabric",
+   "linen"
+  ]
+ },
+ {
+  "slug": "coastal",
+  "name": "ساحلي",
+  "note": "رمل وأزرق بحري وأبيض نسيجي",
+  "group": "regional",
+  "palette": [
+   "#F4F3EC",
+   "#D1BE9F",
+   "#7296A5",
+   "#DFE6E2"
+  ],
+  "materials": [
+   "matte",
+   "oak",
+   "fabric",
+   "sheer"
+  ]
+ },
+ {
+  "slug": "farmhouse",
+  "name": "ريفي حديث",
+  "note": "كريمي وخشب طبيعي وأخضر مريمي",
+  "group": "regional",
+  "palette": [
+   "#EFE7DA",
+   "#AB9072",
+   "#88917C",
+   "#E5D8BB"
+  ],
+  "materials": [
+   "matte",
+   "oak",
+   "fabric",
+   "cotton"
+  ]
+ },
+ {
+  "slug": "bohemian",
+  "name": "بوهيمي",
+  "note": "رملي وتيراكوتا ومغرة وخامات منسوجة",
+  "group": "regional",
+  "palette": [
+   "#E6D3B6",
+   "#9C7355",
+   "#B75F44",
+   "#C6A04E"
+  ],
+  "materials": [
+   "plaster",
+   "oak",
+   "fabric",
+   "cotton"
+  ]
+ }
 ];
 const $=id=>document.getElementById(id);
 
@@ -53,112 +312,73 @@ const finishes={
 const materialOptions=(which,k)=>k==="wall"?["matte","satin","plaster","wallpaper"]:k==="floor"?(which==="kitchen"?["porcelain","marble","limestone","vinyl"]:["porcelain","oak","walnut","marble","limestone","vinyl","carpet"]):k==="furniture"?(which==="kitchen"?["laminate","veneer","painted","gloss"]:["fabric","velvet","leather","oak","walnut","painted"]):(which==="kitchen"?["roller","linen","cotton","sheer"]:["linen","cotton","velvet","sheer","blackout"]);
 const defaults={living:["matte","oak","fabric","linen"],majlis:["matte","porcelain","velvet","linen"],bedroom:["matte","oak","fabric","blackout"],office:["matte","oak","painted","linen"],dining:["matte","porcelain","oak","linen"],kitchen:["satin","porcelain","laminate","roller"]};
 const materialOverrides={};
-const materialId=(k,which=room)=>materialOverrides[which]?.[k]||defaults[which][order.indexOf(k)];
+const materialId=(k,which=room)=>{
+ const manual=materialOverrides[which]?.[k];if(manual)return manual;
+ let proposal=styles[selected]?.materials[order.indexOf(k)];
+ if(which==="kitchen"&&k==="furniture")proposal=["oak","walnut","leather"].includes(proposal)?"veneer":proposal==="painted"?"painted":"laminate";
+ if(which==="kitchen"&&k==="curtain")proposal="roller";
+ if(which==="bedroom"&&k==="curtain")proposal="blackout";
+ return materialOptions(which,k).includes(proposal)?proposal:defaults[which][order.indexOf(k)];
+};
 const finish=(k,which=room)=>finishes[materialId(k,which)];
 const roleName=k=>k==="furniture"&&room==="kitchen"?"الخزائن":roles[k];
-let role="wall",room="living",locks={wall:"#FFFFFF"},selected=8,shown=null;
+let role="wall",room="living",locks={wall:"#FFFFFF"},selected=0,shown=null;
 const params=new URLSearchParams(location.search);
 if(Object.hasOwn(rooms,params.get("room")))room=params.get("room");
-if(params.has("scheme")&&Number.isInteger(Number(params.get("scheme")))&&Number(params.get("scheme"))>=0&&Number(params.get("scheme"))<styles.length)selected=Number(params.get("scheme"));
+const namedStyle=styles.findIndex(s=>s.slug===params.get("style"));
+if(namedStyle>=0)selected=namedStyle;
+else if(params.has("scheme")){
+ // Preserve older shared links as closely as possible (old scheme IDs 0–11).
+ const legacy=[4,8,1,5,2,13,11,9,0,10,12,5],n=Number(params.get("scheme"));
+ if(Number.isInteger(n)&&n>=0&&n<legacy.length)selected=legacy[n];
+}
 if(params.get("palette")==="1"){locks={};order.forEach(k=>{let c=params.get(k);if(c&&/^#[0-9a-f]{6}$/i.test(c))locks[k]=c.toUpperCase()})}
 order.forEach(k=>{const m=params.get("mat-"+k);if(materialOptions(room,k).includes(m)){(materialOverrides[room]??={})[k]=m}});
 function fromHex(hex){const [r,g,b]=hex.slice(1).match(/../g).map(s=>parseInt(s,16)/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;let h=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));if(max===r)h=((g-b)/d)%6;else if(max===g)h=(b-r)/d+2;else h=(r-g)/d+4;h=((h*60)+360)%360;}return [h,s,l]}
 function hex(h,s,l){h=((h%360)+360)%360;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;const rgb=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return "#"+rgb.map(n=>Math.round((n+m)*255).toString(16).padStart(2,"0")).join("").toUpperCase()}
-// Theoretical schemes are HSL approximations of the traditional color wheel.
-// Neutral anchors have no meaningful hue: use an independent, coordinated hue family.
-const curated=[
-{wall:"#F1E5D5",floor:"#B59068",furniture:"#9A785C",curtain:"#E8D8C0"},
-{wall:"#E6D6BC",floor:"#AE886B",furniture:"#778064",curtain:"#C48F76"},
-{wall:"#E5E7E6",floor:"#A0A3A5",furniture:"#536B78",curtain:"#C9D1D2"},
-{wall:"#F8F5EF",floor:"#D6BC98",furniture:"#AFB8AB",curtain:"#F0EDE5"},
-{wall:"#E9E2D5",floor:"#8D745C",furniture:"#595B4D",curtain:"#C9BDA6"},
-{wall:"#F4F3EC",floor:"#D1BE9F",furniture:"#7296A5",curtain:"#DFE6E2"},
-{wall:"#E8E0D2",floor:"#765743",furniture:"#364F54",curtain:"#BEA988"}
-];
+// Adapt each design school's palette to the user's locked colors without
+// overwriting selections or treating a school as a fixed paint standard.
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const deltaHue=(from,to)=>((to-from+540)%360)-180;
 const hueDistance=(a,b)=>Math.abs(deltaHue(a,b));
 const isChromatic=(h,s,l)=>s>.105&&l>.055&&l<.965&&(1-Math.abs(2*l-1))*s>.10&&!(l>.82&&h>=20&&h<=65&&(1-Math.abs(2*l-1))*s<.20);
-function recommendations(anchor,key){
- const [h,s,l]=fromHex(anchor),neutral=!isChromatic(h,s,l);
- const root=neutral?35:h, sat=neutral?.16:clamp(s*.52,.17,.42);
- const result=[];
- // Anchor remains exact. Allocate the color accents to the remaining furniture and textiles first.
- const first=key==="furniture"?"curtain":"furniture",second=key==="furniture"||key==="curtain"?"wall":"curtain";
- function theory(offsets,neutralHue,scheme){
-  const u=neutral?neutralHue:root, mono=scheme==="mono", gray=neutral&&mono;
-  const chroma=gray?0:sat;
-  const roleLight={wall:.91,floor:.64,furniture:.42,curtain:.80};
-  if(l<.26){roleLight.furniture=.63;roleLight.floor=.71}
-  if(l>.82){roleLight.furniture=.39;roleLight.floor=.60}
-  if(key==="wall"&&l<.26)roleLight.curtain=.79;
-  if(key==="floor"&&l>.84)roleLight.wall=.89;
-  const near=hex(u,gray?0:Math.min(chroma,.13),roleLight.wall);
-  let v={wall:near,floor:hex(u,gray?0:Math.min(chroma,.17),roleLight.floor),furniture:hex(u,chroma,roleLight.furniture),curtain:hex(u,gray?0:Math.min(chroma,.20),roleLight.curtain)};
-  if(offsets.length){v[first]=hex(u+offsets[0],clamp(chroma*1.08,.18,.46),roleLight[first]);v[second]=hex(u+offsets[1],second==="wall"?.13:clamp(chroma*.72,.13,.32),roleLight[second]);}
-  return {...v,[key]:anchor};
- }
- result.push(theory([],35,"mono"));
- result.push(theory([-30,30],105,"analogous"));
- result.push(theory([180,180],32,"complementary"));
- result.push(theory([150,210],34,"split"));
- result.push(theory([120,240],28,"triadic"));
- // Design-style palettes are original interpretations, not branded paint formulas.
- // Preserve naturally compatible hues, soften unrelated accents when the anchor is chromatic.
- curated.forEach((template,i)=>{
-  const v={...template};
-  if(!neutral){
-   for(const k of order){
-    if(k===key)continue;
-    let [th,ts,tl]=fromHex(v[k]);
-    // The flooring and other broad surfaces keep material-like saturation.
-    if(k==="floor"||k==="wall"){v[k]=hex(th,Math.min(ts,k==="floor"?.27:.21),tl);continue;}
-    if(ts<.12)continue;
-    const compatible=[h,h+30,h-30,h+180,h+150,h+210].map(x=>(x+360)%360);
-    let target=compatible.reduce((a,b)=>hueDistance(b,th)<hueDistance(a,th)?b:a);
-    const dist=hueDistance(th,target);
-    if(dist>8)v[k]=hex(th+deltaHue(th,target)*.72,Math.min(ts,.34),tl);
-   }
-  }
-  if(key==="wall"&&l<.25&&i!==6){const [fh,fs,fl]=fromHex(v.furniture);if(fl<.53)v.furniture=hex(fh,Math.min(fs,.27),.63)}
-  if(key==="floor"&&l<.18){const [wh,ws,wl]=fromHex(v.wall);if(wl<.85)v.wall=hex(wh,Math.min(ws,.16),.89)}
-  result.push({...v,[key]:anchor});
- });
- return result;
-}
-
 function multiplePalettes(fixed,which){
- const keys=order.filter(k=>fixed[k]);
- const chromatic=keys.filter(k=>{const [h,s,l]=fromHex(fixed[k]);return isChromatic(h,s,l)});
- const primary=chromatic.includes("wall")?"wall":chromatic[0]||keys[0]||"wall";
- const anchor=fixed[primary]||"#FFFFFF";
- const list=recommendations(anchor,primary);
- const hues=chromatic.map(k=>fromHex(fixed[k])[0]);
- const spread=hues.length>1?Math.max(...hues.flatMap(a=>hues.map(b=>hueDistance(a,b)))):0;
- return list.map((original,index)=>{
-  const v={...original};
-  if(!keys.length){if(index>=5)v.wall=curated[index-5].wall;else{const [fh,fs]=fromHex(v.furniture);v.wall=hex(fh,Math.min(fs,.12),.91)}}
-  for(const k of order){
+ const lockedKeys=order.filter(k=>fixed[k]);
+ const chromatic=lockedKeys.map(k=>fromHex(fixed[k])).filter(([h,s,l])=>isChromatic(h,s,l)).map(([h])=>h);
+ const spread=chromatic.length>1?Math.max(...chromatic.flatMap(a=>chromatic.map(b=>hueDistance(a,b)))):0;
+ const contrastSchool=s=>["bauhaus","de-stijl","art-deco","victorian","bohemian"].includes(s.slug);
+ return styles.map(style=>{
+  const v={};
+  for(const [i,k] of order.entries()){
    if(fixed[k]){v[k]=fixed[k];continue}
-   let [h,s,l]=fromHex(v[k]);
-   if(keys.length>1&&hues.length){
-    const offsets=index===0?[0]:index===1?[0,-30,30]:index===2?[0,180]:index===3?[0,150,210]:index===4?[0,120,240]:[0,-30,30,150,180,210];
-    const candidates=hues.flatMap(a=>offsets.map(b=>(a+b+360)%360));
-    let best=candidates.reduce((a,b)=>score(b)<score(a)?b:a);
-    function score(test){return hueDistance(test,h)*.78+hues.reduce((total,a)=>total+Math.min(...offsets.map(o=>hueDistance(test,a+o))),0)/hues.length*.62}
-    if(s>.11&&!(k==="floor"&&index>=5)){h=(h+deltaHue(h,best)*.65+360)%360;if(spread>90)s*=k==="wall"||k==="floor"?.60:.79}
+   let [h,s,l]=fromHex(style.palette[i]);
+   // Keep neutral finishes and the characteristic hues of each style.
+   // Nudge accent hues only moderately toward harmony with fixed colors.
+   if(chromatic.length&&s>.12&&(k==="furniture"||k==="curtain")){
+    const candidates=chromatic.flatMap(a=>[a,a-30,a+30,a+150,a+180,a+210]);
+    const best=candidates.reduce((a,b)=>hueDistance(b,h)<hueDistance(a,h)?b:a);
+    const limit=contrastSchool(style)?12:23;
+    h+=clamp(deltaHue(h,best)*.60,-limit,limit);
+    if(spread>90&&!contrastSchool(style))s*=.85;
    }
-   if(which==="bedroom"){s*=.82;if(k==="wall")l=Math.max(l,.88);if(k==="curtain")l=clamp(l-.04,.24,.89)}
-   if(which==="majlis"&&k==="furniture"){s=Math.min(.48,s*1.08);l=clamp(l-.035,.22,.83)}
-   if(which==="kitchen"){if(k==="wall")l=Math.max(l,.87);if(k==="floor")s*=.85}
-   if(which==="office"){s*=.85;if(k==="wall")l=Math.max(l,.87)}
-   // Do not force the unchosen wall to white when no color is locked.
+   if(fixed.wall&&fromHex(fixed.wall)[2]<.25){
+    if(k==="curtain"&&!contrastSchool(style))l=Math.max(l,.65);
+    if(k==="floor"&&!contrastSchool(style))l=Math.max(l,.47);
+   }
+   if(fixed.floor&&fromHex(fixed.floor)[2]<.18&&k==="wall")l=Math.max(l,.80);
+   if(which==="bedroom"&&!contrastSchool(style)){s*=.87;if(k==="wall")l=Math.max(l,.84)}
+   if(which==="kitchen"&&!contrastSchool(style)){if(k==="wall")l=Math.max(l,.84);if(k==="floor")s*=.85}
+   if(which==="office"&&!contrastSchool(style))s*=.90;
    v[k]=hex(h,clamp(s,0,1),clamp(l,.025,.98));
   }
   return v;
  });
 }
-function available(p){if(order.every(k=>locks[k]))return [];const seen=new Set();return p.map((v,i)=>({v,i})).filter(({v})=>{const k=order.map(r=>v[r]).join("|");if(seen.has(k))return false;seen.add(k);return true})}
+function available(p){
+ // Even identical colors can represent different style/material suggestions.
+ // Only hide suggestions when there are no free color elements.
+ return order.every(k=>locks[k])?[]:p.map((v,i)=>({v,i}));
+}
 
 // A generated studio reference uses dedicated hues for the four editable materials.
 // The canvas maps them to a chosen palette while retaining shadows and texture.
@@ -334,9 +554,20 @@ function render(motion=false){
  b.addEventListener("click",e=>{selected=i;document.querySelectorAll(".color-option").forEach(x=>{const active=Number(x.dataset.styleIndex)===i;x.setAttribute("aria-pressed",String(active));x.querySelector(".option-selected").textContent=active?"محدد":""});renderPreview(p,pointerAction(e));if(e.detail>0&&window.matchMedia("(max-width: 900px)").matches)$("preview-title").scrollIntoView({block:"start",behavior:"auto"})});
  return {b,group:style.group};
  });
- const theory=cards.filter(x=>x.group==="theory").map(x=>x.b),interior=cards.filter(x=>x.group==="interior").map(x=>x.b);
- $("theoryOptions").replaceChildren(...theory);$("interiorOptions").replaceChildren(...interior);
- $("theoryOptions").closest("section").hidden=!theory.length;$("interiorOptions").closest("section").hidden=!interior.length;
+ // Keep compatibility with the previous embedded HTML while the updated page deploys.
+ const groups=[["modern","theoryOptions","المدارس الحديثة"],["historic","interiorOptions","مدارس وأنماط تاريخية"],["regional","regionalOptions","أنماط إقليمية ومعاصرة"]];
+ groups.forEach(([group,id,label])=>{
+  let target=$(id);
+  if(!target){
+   const section=document.createElement("section"),heading=document.createElement("h3");
+   section.className="color-style-group";heading.id=id+"Title";heading.textContent=label;section.setAttribute("aria-labelledby",heading.id);
+   target=document.createElement("div");target.id=id;target.className="color-options";target.setAttribute("role","group");section.append(heading,target);
+   $("interiorOptions").closest("section").after(section);
+  }
+  const section=target.closest("section");section.querySelector("h3").textContent=label;section.querySelector("p")?.remove();
+  target.setAttribute("aria-label",label);
+  const row=cards.filter(x=>x.group===group).map(x=>x.b);target.replaceChildren(...row);section.hidden=!row.length;
+ });
  renderPreview(p,motion);$("colorNote").textContent="";
 }
 $("materialSelect").addEventListener("change",e=>{const id=e.target.value;if(!materialOptions(room,role).includes(id))return;(materialOverrides[room]??={})[role]=id;renderPreview(multiplePalettes(locks,room),false)});
@@ -352,7 +583,7 @@ $("applyHex").addEventListener("click",applyHex);$("hexColor").addEventListener(
 async function copyText(txt){if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(txt);return}catch(e){}}const t=document.createElement("textarea");t.value=txt;t.style.position="fixed";t.style.opacity="0";document.body.append(t);t.select();const ok=document.execCommand("copy");t.remove();if(!ok)throw Error("copy")}
 $("copyPalette").addEventListener("click",async()=>{try{await copyText(rooms[room].label+" | "+chosenName()+"\n"+order.map(k=>roleName(k)+": "+shown[k]+"، "+finish(k).label).join("\n"));$("copyResult").textContent="تم نسخ الألوان والخامات."}catch(e){$("copyResult").textContent="تعذر النسخ؛ يمكنك نسخ الأكواد الظاهرة."}});
 function shareUrl(){
- const url=new URL("https://yousefalhammam-cpu.github.io/architectural-consultancy/colors.html");url.searchParams.set("palette","1");url.searchParams.set("room",room);url.searchParams.set("scheme",String(selected));order.forEach(k=>{if(locks[k])url.searchParams.set(k,locks[k]);url.searchParams.set("mat-"+k,materialId(k))});return url.href;
+ const url=new URL("https://yousefalhammam-cpu.github.io/architectural-consultancy/colors.html");url.searchParams.set("palette","1");url.searchParams.set("room",room);url.searchParams.set("style",styles[selected].slug);order.forEach(k=>{if(locks[k])url.searchParams.set(k,locks[k]);url.searchParams.set("mat-"+k,materialId(k))});return url.href;
 }
 function buildBoard(){
  const w=1440,h=1350,c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#F3F1ED";x.fillRect(0,0,w,h);x.fillStyle="#2B2D31";
