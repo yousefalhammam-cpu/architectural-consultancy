@@ -15,3 +15,25 @@
 @media screen and (max-width:420px){.site-topbar .nav-inner{padding-inline:12px;gap:8px}.site-topbar .consultancy-sparrow{width:65px}.site-topbar .consultancy-wordmark{height:54px}.site-topbar .consultancy-wordmark strong{font-size:24px}.site-topbar .consultancy-wordmark>span{font-size:16px}}
 @media screen and (max-width:350px){:root{--nav-top:78px}.site-topbar .consultancy-brand{gap:6px}.site-topbar .consultancy-sparrow{width:54px}.site-topbar .consultancy-wordmark{height:45px}.site-topbar .consultancy-wordmark strong{font-size:20px}.site-topbar .consultancy-wordmark>span{font-size:14px}.site-topbar .nav-inner{padding-inline:10px;gap:6px}}
 @media screen and (max-width:520px){.consultancy-signature .consultancy-sparrow{width:91px}.consultancy-signature .consultancy-wordmark{height:74px}.consultancy-signature .consultancy-wordmark strong{font-size:28px}.consultancy-signature .consultancy-wordmark>span{font-size:19px}}
+
+/* Compact site header. Preserve the full signature on the About page. */
+html:root{--nav-top:58px}
+header.site-topbar .consultancy-brand{gap:6px;height:100%;white-space:nowrap}
+header.site-topbar .consultancy-sparrow{width:40px;flex:none}
+header.site-topbar .consultancy-wordmark{height:33.5px;flex:none;white-space:nowrap;justify-content:space-between}
+header.site-topbar .consultancy-wordmark strong{font-size:16px;line-height:1.08}
+header.site-topbar .consultancy-wordmark>span{font-size:11.5px;line-height:1.12}
+@media screen and (max-width:1099px){
+ html:root{--nav-top:56px}
+ header.site-topbar .consultancy-brand{gap:5px}
+ header.site-topbar .consultancy-sparrow{width:36px}
+ header.site-topbar .consultancy-wordmark{height:29px}
+ header.site-topbar .consultancy-wordmark strong{font-size:14px;line-height:1.14}
+ header.site-topbar .consultancy-wordmark>span{font-size:10px;line-height:1.2}
+}
+@media screen and (max-width:420px){
+ header.site-topbar .consultancy-sparrow{width:30px}
+ header.site-topbar .consultancy-wordmark{height:27px}
+ header.site-topbar .consultancy-brand{gap:4px}
+ header.site-topbar .nav-inner{gap:8px}
+}
